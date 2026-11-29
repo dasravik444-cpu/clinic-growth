@@ -414,3 +414,30 @@ def test_which_robot_comes_from_the_setting_or_the_folder(monkeypatch):
     assert S.robot({}) == "intl"
     monkeypatch.setattr(S, "ROOT", S.Path("/root/clinicgrowth"))
     assert S.robot({}) == "india"
+
+
+def test_subjects_and_names_read_as_a_person_would_write_them():
+    """29 Nov 2026: a listing title went into a subject whole ("calls Dr. X, Consultant Dermatologist misses")."""
+    from clinicreach.outreach.leads import Lead
+    from clinicreach.outreach import config as C
+    from clinicreach.outreach.templates import short_business, subject_for
+
+    assert short_business("Orocare Dental Hub Behala - Root Canal Treatment | Orthodontic Braces") == "Orocare Dental Hub Behala"
+    assert short_business("SMILE POINT | Multi Speciality Dental Clinic") == "Smile Point"
+    assert short_business("Crescent Orthodontics: A Multi-speciality Dental Clinic") == "Crescent Orthodontics"
+    assert short_business("Smile-Care Dental Clinic") == "Smile-Care Dental Clinic"        # a hyphen inside a name stays
+    o = C.load(settings={"MARKETS": "in"})
+    for k in range(12):
+        s = subject_for(Lead(key=f"k{k}", business="Dr. Anal Fictionaya, Consultant Dermatologist", category_key="skin",
+                             country="IN", market="in"), o)
+        assert s[0].isupper() and "Consultant" not in s and "Dr. Anal Fictionaya" in s, s
+
+
+def test_with_the_pdf_attached_every_text_still_passes_the_check():
+    from clinicreach import cli
+    from clinicreach.outreach import config as C
+
+    for attach in ("yes", "no"):
+        o = C.load(settings={"MARKETS": "in", "ATTACH_PDF": attach, "SENDER_NAME": "Ravi", "SENDER_BUSINESS": "Aurenflow",
+                             "SENDER_PHONE": "+91 00000 00000", "POSTAL_ADDRESS": "Kolkata, India"})
+        assert cli.text_problems(o, C.load_markets(o["markets"])) == [], attach

@@ -422,3 +422,39 @@ def test_a_mailbox_of_the_other_robot_is_left_alone(tmp_path):
     assert len(india.inbox) == 1                                     # its inbox was not read either
     assert world.sent and all(str(m["From"]).endswith("world@gmail.com>") for _, m in world.sent)
     assert any("the India robot's countries: this robot leaves it alone" in n for n in summary["notes"])
+
+
+def test_attach_pdf_puts_the_lead_s_own_edition_on_first_e_mails(tmp_path, monkeypatch):
+    """ATTACH_PDF=yes (owner, 29 Nov 2026): Indian clinics get the India overview, the owner's copy from cg pdf;
+    the text then says it is attached and asks for a call. Without the switch, first e-mails carry nothing."""
+    import outreach_helpers
+
+    from clinicreach.outreach import config as C
+
+    monkeypatch.setitem(outreach_helpers._MARKETS, "in", C.load_market("in"))      # the real India market
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 india own copy")
+    (tmp_path / "data" / "brochure-intl.pdf").write_bytes(b"%PDF-1.4 international own copy")
+    assert C.load(settings={"ATTACH_PDF": "yes", "MARKETS": "in"})["email"]["attach_overview"] is True
+    assert C.load(settings={"MARKETS": "in"})["email"]["attach_overview"] is False
+    for switch in (True, False):
+        o = outreach_config()
+        o["email"]["attach_overview"] = switch
+        clock = Clock("2026-11-10 10:00")
+        mb = FakeMailbox("sender1@gmail.com", clock=clock)
+        india = make_leads(1, prefix="CCU", tz="Asia/Kolkata", market="in", country="IN", city="Kolkata")
+        world = make_leads(1, prefix="AUS")
+        store = Store(str(tmp_path / f"{switch}.sqlite"))
+        engine(store, clock, [box(1)], {mb.address: mb}, leads=india + world, codes=("in", "us"), o=o, max_emails=2).run()
+        got = {str(m["To"]): m for _, m in mb.sent}
+        assert len(got) == 2
+        for lead, pdf in ((india[0], b"india own copy"), (world[0], b"international own copy")):
+            m = got[lead.emails[0]]
+            files = [(p.get_filename(), p.get_payload(decode=True)) for p in m.iter_attachments()]
+            body = body_text(m)
+            if switch:
+                assert files == [("Aurenflow-overview.pdf", b"%PDF-1.4 " + pdf)], files
+                assert "attached" in body and "call" in body and "sending you a two-page overview" not in body
+            else:
+                assert files == [] and "overview" in body and "attached" not in body

@@ -55,6 +55,11 @@ OUTLOOK_CLIENT_ID=
 #    Which countries: in = India. Later also: us, gb, ca, au, nz, ie, ae, sg (several: in,gb,us)
 MARKETS=in
 
+# The overview PDF in every FIRST e-mail (yes), or only for those who reply "yes" (no). The robot attaches its own
+# edition (the India robot the India one), your copy from  cg pdf  first. A PDF on a cold e-mail from a new Gmail
+# lands in spam more often: watch  cg report  for bounces and the spam test.
+ATTACH_PDF=no
+
 # 5. The big switch. no = everything is prepared and shown in the Sheet's "Email Preview" tab, nothing is sent.
 #    yes = e-mails go out. Switch to yes only after  cg check  and  cg test  looked right.
 LIVE=no

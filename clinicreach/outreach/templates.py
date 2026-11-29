@@ -31,8 +31,8 @@ _WHAT = ("We set that up for your clinic: a receptionist that answers every call
 GROUPS: dict[str, dict] = {
     "dental": {
         "audience": "dental clinics", "people": "patients", "topic": "missed calls and patients who do not come back",
-        "subjects": ["calls {business} misses", "{business}: patients who miss the next sitting",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: patients who miss the next sitting",
+                     "a question about {clinic}"],
         "pain": ["Most dental clinics miss calls while the dentist is with a patient or after closing, and a caller "
                  "who gets no answer usually books somewhere else.",
                  "Patients who are asked to come back for the next sitting or a six-month check usually mean to, and "
@@ -44,8 +44,8 @@ GROUPS: dict[str, dict] = {
     },
     "skin": {
         "audience": "skin and cosmetic clinics", "people": "patients", "topic": "missed calls and unfinished courses",
-        "subjects": ["calls {business} misses", "{business}: patients who stop mid-course",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: patients who stop mid-course",
+                     "a question about {clinic}"],
         "pain": ["Most skin clinics miss calls during procedures and after closing, and a new patient who gets no "
                  "answer usually calls the next clinic.",
                  "A course of sittings only works when the patient comes back, and many stop after the second visit "
@@ -57,8 +57,8 @@ GROUPS: dict[str, dict] = {
     },
     "eye": {
         "audience": "eye clinics", "people": "patients", "topic": "missed calls and review visits",
-        "subjects": ["calls {business} misses", "{business}: review visits that are never booked",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: review visits that are never booked",
+                     "a question about {clinic}"],
         "pain": ["Most eye clinics miss calls while the doctor is examining or operating, and a caller who gets no "
                  "answer usually books somewhere else.",
                  "Patients who are asked to come back after a procedure or for a yearly check often forget, and "
@@ -71,8 +71,8 @@ GROUPS: dict[str, dict] = {
     "women": {
         "audience": "women's health and fertility clinics", "people": "patients",
         "topic": "missed calls and follow-up visits",
-        "subjects": ["calls {business} misses", "{business}: follow-up visits that are never booked",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: follow-up visits that are never booked",
+                     "a question about {clinic}"],
         "pain": ["A first call to a women's health or fertility clinic is often a hard one to make, and a patient "
                  "who gets no answer may not try again.",
                  "Most clinics miss calls while the doctor is in consultation or in theatre, and follow-up visits "
@@ -85,8 +85,8 @@ GROUPS: dict[str, dict] = {
     "physio": {
         "audience": "orthopaedic and physiotherapy clinics", "people": "patients",
         "topic": "missed calls and unfinished treatment plans",
-        "subjects": ["calls {business} misses", "{business}: patients who stop mid-treatment",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: patients who stop mid-treatment",
+                     "a question about {clinic}"],
         "pain": ["Most clinics miss calls while the doctor or therapist is with a patient, and a caller who gets no "
                  "answer usually books somewhere else.",
                  "A treatment plan of several sessions only helps when the patient finishes it, and many stop "
@@ -98,8 +98,8 @@ GROUPS: dict[str, dict] = {
     },
     "doctor": {
         "audience": "doctors' clinics", "people": "patients", "topic": "missed calls and review visits",
-        "subjects": ["calls {business} misses", "{business}: the phone during hospital hours",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: the phone during hospital hours",
+                     "a question about {clinic}"],
         "pain": ["Many doctors run their own clinic around hospital hours, and nobody answers the clinic phone while "
                  "they are on the ward or in theatre.",
                  "Most clinics miss calls during consultations and after closing, and patients who are told to come "
@@ -110,8 +110,8 @@ GROUPS: dict[str, dict] = {
     },
     "default": {
         "audience": "clinics", "people": "patients", "topic": "missed calls and review visits",
-        "subjects": ["calls {business} misses", "{business}: review visits that are never booked",
-                     "a question about {business}"],
+        "subjects": ["Missed calls at {clinic}", "{business}: review visits that are never booked",
+                     "a question about {clinic}"],
         "pain": ["Most clinics miss calls while the front desk is busy and after closing, and a caller who gets no "
                  "answer usually books somewhere else.",
                  "Patients who are told to come back for a review usually mean to, and many never book because "
@@ -179,7 +179,7 @@ A short follow-up on my note about {topic}. In plain numbers: {math}. You decide
 {footer}""",
         """{greeting}
 
-Last note from me. If this is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and I'll send you the two-page overview{whatsapp_or}.
+Last note from me. If this is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and {next_step}{whatsapp_or}.
 
 All the best,
 {sender_first}
@@ -203,6 +203,14 @@ I said I would not write again, so only this: the offer stands whenever the fron
             'Would a two-page overview be useful? A reply with "yes" is all it takes.'],
     "cta2": ['Shall I send the two-page overview? A "yes" is enough.',
              'Would you like the two-page overview? Just reply "yes".'],
+    # ATTACH_PDF=yes: the overview is already in the first e-mail, so the next step is a call
+    "cta_attached": ['I have attached a two-page overview. Would a 15-minute call be useful? A one-word "yes" is enough.',
+                     'A two-page overview is attached. Shall we have a short call? Just reply "yes".',
+                     'The attached two-page overview shows how it works. Would a short call help? Just reply "yes".'],
+    "cta2_attached": ['Shall we have a 15-minute call about it? A "yes" is enough.',
+                      'Would a short call be useful? Just reply "yes".'],
+    "next_step": "I'll send you the two-page overview",
+    "next_step_attached": "we'll set up a 15-minute call",
     "greeting_named": ["Hi {first_name},"],
     "greeting_team": ["Hello,", "Hi there,", "Hello {business} team,"],
     # The end of every e-mail. US and Canadian law ask for the sender's postal address and a way to say no in every
@@ -232,7 +240,8 @@ LANGS = {"en": EN}
 PLACEHOLDERS = {"greeting", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
-                "address_line", "source_line", "booking_line", "whatsapp_line", "whatsapp_cta", "whatsapp_or"}
+                "address_line", "source_line", "booking_line", "whatsapp_line", "whatsapp_cta", "whatsapp_or",
+                "next_step"}
 
 
 class _Keep(dict):
@@ -275,6 +284,21 @@ def group_words(o: dict, group: str) -> dict:
     return {**GROUPS["default"], **GROUPS.get(group, {}), **((o.get("hooks") or {}).get(group) or {})}
 
 
+_NAME_CUT = re.compile(r"\s+[-|–—:(]\s*|\s*[|–—(]\s*|[-:]\s+|,\s")
+
+
+def short_business(name: str) -> str:
+    """The practice's name as a person says it, without the keywords a map listing adds:
+    'Orocare Dental Hub Behala - Root Canal Treatment | Braces' -> 'Orocare Dental Hub Behala',
+    'SMILE POINT | Multi Speciality Dental Clinic' -> 'Smile Point', 'HomeoDot- Classical Homeopathy' -> 'HomeoDot'."""
+    full = re.sub(r"\s+", " ", name or "").strip()
+    head = _NAME_CUT.split(full, maxsplit=1)[0].strip(" -,:|")
+    out = head if len(head) >= 3 else full
+    if out.isupper() and len(out) > 4:
+        out = string.capwords(out.lower())
+    return out
+
+
 def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     """Everything a template can use for one lead. o = the outreach config."""
     pack = PACKS.get(lead.country or "US", PACKS["US"])
@@ -289,7 +313,7 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     address = tidy_address(s.get("postal_address", ""))
     phone = str(s.get("phone") or "").strip()
     ctx = {
-        "business": lead.business, "first_name": first, "first_name_or_there": first or "there",
+        "business": short_business(lead.business), "first_name": first, "first_name_or_there": first or "there",
         "audience": g["audience"], "people": g["people"], "topic": g["topic"], "place": place, "usp": usp,
         "sender_name": name, "sender_first": name.split(" ")[0] if name else "",
         "sender_business": str(s.get("business") or "").strip(), "sender_phone": phone,
@@ -315,8 +339,10 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     ctx["pain"] = render(pick(g["pain"], seed + "|p"), ctx)
     ctx["what"] = render(g["what"], ctx)
     ctx["math"] = render(g["math"], ctx)
-    ctx["cta"] = render(pick(t["cta"], seed + "|c"), ctx)
-    ctx["cta2"] = render(pick(t["cta2"], seed + "|c2"), ctx)
+    attached = bool((o.get("email") or {}).get("attach_overview"))
+    ctx["cta"] = render(pick(t["cta_attached"] if attached else t["cta"], seed + "|c"), ctx)
+    ctx["cta2"] = render(pick(t["cta2_attached"] if attached else t["cta2"], seed + "|c2"), ctx)
+    ctx["next_step"] = t["next_step_attached"] if attached else t["next_step"]
     rules = pack.rules
     source = t["source_line"] if rules.privacy_notice else (t["offer_line"] if rules.postal_address_required else "")
     ctx["source_line"] = (render(source, ctx) + " ") if source else ""
@@ -328,7 +354,11 @@ def subject_for(lead, o: dict) -> str:
     pack = PACKS.get(lead.country or "US", PACKS["US"])
     t = texts(o, pack.language)
     options = t.get("subjects") or group_words(o, category_group(lead.category_key))["subjects"]
-    return pack.rules.subject_prefix + render(pick(options, lead.key + "|s"), {"business": lead.business})
+    doctor = doctor_of(lead.business)
+    name = doctor or short_business(lead.business)
+    text = render(pick(options, lead.key + "|s"),
+                  {"business": name, "clinic": possessive(doctor) + " clinic" if doctor else name})
+    return pack.rules.subject_prefix + text[:1].upper() + text[1:]
 
 
 def first_email(lead, o: dict, *, mailbox_name: str = "") -> tuple[str, str]:

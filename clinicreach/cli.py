@@ -246,9 +246,14 @@ def cmd_check(_a) -> int:
         print("       " + p)
     from .outreach.engine import overview_pdf
 
-    pdf = overview_pdf(o, "in") or ROOT / str(o["auto_reply"]["attachment"])
-    line(pdf.is_file(), f"overview PDF for interested businesses: {pdf.name}" + ("" if pdf.is_file() else " is missing"),
-         warn=True)
+    market = markets[0].code if markets else "in"
+    pdf = overview_pdf(o, market) or ROOT / str(o["auto_reply"]["attachment"])
+    own = pdf.is_file() and S.data_dir() in pdf.parents
+    edition = "India" if market == "in" else "international"
+    who = "first e-mails and businesses that reply" if o["email"].get("attach_overview") else "businesses that reply \"yes\""
+    line(pdf.is_file(), f"overview PDF ({edition} edition) for {who}: "
+         + ((("your copy from  cg pdf " if own else "the copy without your phone and e-mail ( cg pdf  puts yours in place)"))
+            if pdf.is_file() else f"{pdf.name} is missing"), warn=True)
     print("\nAll good." if ok else "\nFix the lines marked [!!] (cg settings), then run  cg check  again.")
     return 0 if ok else 1
 
@@ -876,7 +881,7 @@ def print_sheet(s: dict) -> None:
 
 # ---------------------------------------------------------------------------------------------------- brochure
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
-            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID")
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
@@ -914,6 +919,9 @@ def cmd_set(a) -> int:
     if key == "NOTIFY_EMAIL":
         print("A clinic that answers (interested, or with a question) is now sent on to this address: who it is, their "
               "phone and what they wrote. Answer them from the mailbox they wrote to.")
+    if key == "ATTACH_PDF":
+        print("First e-mails " + ("now carry the overview PDF (the one  cg pdf  put in place) and ask for a call."
+                                  if value.lower() in ("yes", "true", "1", "on") else "carry no PDF; it goes to whoever replies \"yes\"."))
     if key == "LIVE":
         print("Sending is " + ("ON: e-mails go out in the clinics' working hours." if value.lower() == "yes"
                                else "OFF: e-mails are only prepared (Email Preview tab)."))

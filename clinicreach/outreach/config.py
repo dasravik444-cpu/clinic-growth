@@ -40,6 +40,9 @@ DEFAULTS: dict = {
         "send_risky": False,              # also addresses the checker is unsure about (clinicreach/mail/verify.py)
         "include_unverified": False,      # also guessed info@/contact@ addresses (they bounce more)
         "attachment": "",                 # a PDF on FIRST e-mails: leave empty (attachments from new accounts go to spam)
+        # ATTACH_PDF=yes in settings.txt: every first e-mail carries the overview of the lead's own edition (India or
+        # international), the owner's copy from  cg pdf  first. The texts then say it is attached and ask for a call.
+        "attach_overview": False,
         "boost_categories": [],
         "exclude_categories": ["hospital"],   # found for the consultant search, never written to
     },
@@ -171,6 +174,8 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
             o["markets"] = [m.strip().lower() for m in str(settings["MARKETS"]).split(",") if m.strip()]
         if settings.get("LIVE"):
             o["mode"] = "live" if S.flag(settings, "LIVE", False) else "dry-run"
+        if settings.get("ATTACH_PDF"):
+            o["email"]["attach_overview"] = S.flag(settings, "ATTACH_PDF", False)
     apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))
     validate(o)
     return o

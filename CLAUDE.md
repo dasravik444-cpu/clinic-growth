@@ -52,6 +52,9 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   Clients", in this same repository; this session works India. The international clients are worked by the world
   robot (`cgw`), the Indian ones by `cg`. Within one robot, `MAILBOX_n_MARKETS` can still limit a mailbox to some
   markets (empty = every market of that robot); follow-ups come from the mailbox that wrote first.
+- First e-mails carry the overview PDF when ATTACH_PDF=yes in that robot's settings.txt (owner, 29 Nov 2026: "You
+  need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
+  the texts then say it is attached and ask for a call (`cta_attached`). Default no.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.
@@ -64,7 +67,7 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   its own outreach mailboxes, none shared with WorldReach or the other robots (owner's decision,
   13 Nov 2026, on Claude's recommendation).
 - WhatsApp is never automated from a personal number; only the official Business API with opt-in.
-- Tests: `python -m pytest -q` (181+) and `node --test demo/engine.test.js` (10).
+- Tests: `python -m pytest -q` (all pass; count with `-q`) and `node --test demo/engine.test.js` (10).
 - Leads from a Claude cloud session: `python scripts/cloud_leads.py fetch`, then `run --all`, then
   `python -m clinicleads shortlist`. It needs only the Overture Maps storage host, which the default
   network already allows. Clinic websites cannot be read from a cloud session, so e-mails found only

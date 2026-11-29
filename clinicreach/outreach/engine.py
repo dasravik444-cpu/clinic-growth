@@ -641,9 +641,16 @@ class Engine:
         addr = box.address if box else item.box
         if item.kind == "new":
             subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
-            path = str(self.o["email"].get("attachment") or "")
-            path = Path(path) if not path or Path(path).is_absolute() else ROOT / path
-            attach = [(_pdf_name(self.o), path.read_bytes())] if str(path) and path.is_file() else None
+            if self.o["email"].get("attach_overview"):
+                # the overview of this lead's own edition: India's for India, the international one elsewhere
+                pdf = overview_pdf(self.o, item.lead.market)
+                if pdf is None:
+                    raise RuntimeError("ATTACH_PDF=yes but there is no overview PDF (cg pdf)")
+                attach = [(_pdf_name(self.o), pdf.read_bytes())]
+            else:
+                path = str(self.o["email"].get("attachment") or "")
+                path = Path(path) if not path or Path(path).is_absolute() else ROOT / path
+                attach = [(_pdf_name(self.o), path.read_bytes())] if str(path) and path.is_file() else None
             msg = build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject, body=body,
                                 attachments=attach)
             if self.bcc:
