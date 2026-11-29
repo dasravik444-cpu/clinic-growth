@@ -134,6 +134,15 @@ def test_each_market_gets_its_own_overview_and_cg_pdf_takes_the_owner_s_copies(t
     assert cli.cmd_pdf(None) == 0
     assert overview_pdf(o, "in").read_bytes() == b"%PDF-1.4 india"
     assert overview_pdf(o, "us").read_bytes() == b"%PDF-1.4 intl"
+    # a new version has a new name; it wins even when the old copy is touched later
+    import os, time
+    (down / "Aurenflow-Clinics-India-v2.pdf").write_bytes(b"%PDF-1.4 india v2")
+    (down / "Aurenflow-Clinics-International-v2.pdf").write_bytes(b"%PDF-1.4 intl v2")
+    later = time.time() + 60
+    os.utime(down / "Aurenflow-clinics-overview.pdf", (later, later))
+    assert cli.cmd_pdf(None) == 0
+    assert overview_pdf(o, "in").read_bytes() == b"%PDF-1.4 india v2"
+    assert overview_pdf(o, "gb").read_bytes() == b"%PDF-1.4 intl v2"
 
 
 def test_cg_import_puts_each_lead_into_its_market_tab(tmp_path, monkeypatch):

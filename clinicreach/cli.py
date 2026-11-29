@@ -878,12 +878,21 @@ def cmd_research(a) -> int:
 
 def cmd_pdf(_a) -> int:
     """Your own copies of the overview (with your phone and e-mail) from the Download folder: the PDFs clinics get.
-    A file whose name has "international" in it is the edition for clinics outside India."""
+    A file whose name has "international" in it is the edition for clinics outside India. The highest version wins
+    (Aurenflow-Clinics-India-v2.pdf over the older Aurenflow-clinics-overview.pdf, which counts as v1), then the
+    newest, so an old copy left in Download is never sent again."""
+    import re as _re
+
+    def version(f: Path) -> tuple:
+        m = _re.search(r"-v(\d+)", f.name, _re.I)
+        return (int(m.group(1)) if m else 1, f.stat().st_mtime)
+
     folders = [Path(p) for p in (os.environ.get("DOWNLOAD_DIR", ""), "/sdcard/Download", str(Path.home() / "Downloads"))
                if p and Path(p).is_dir()]
-    found = sorted((f for d in folders for f in d.glob("Aurenflow-clinics*.pdf")), key=lambda f: f.stat().st_mtime)
+    found = sorted({f for d in folders for f in d.glob("*.pdf") if f.name.lower().startswith("aurenflow-")},
+                   key=version)
     if not found:
-        print("No Aurenflow-clinics....pdf in your Download folder. Save the PDFs I sent you there first.")
+        print("No Aurenflow-Clinics-....pdf in your Download folder. Save the PDFs I sent you there first.")
         return 1
     done = 0
     for edition, name in (("international", "brochure-intl.pdf"), ("", "brochure.pdf")):

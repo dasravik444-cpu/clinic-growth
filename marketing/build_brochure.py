@@ -6,8 +6,10 @@
 
     python marketing/build_brochure.py --all                 # both editions (no phone or e-mail in them)
     python marketing/build_brochure.py --edition intl --png  # one edition, with page images to check the layout
-    python marketing/build_brochure.py --phone "+91 ..." --email you@x.com --out marketing/own/Aurenflow-clinics-overview.pdf
+    python marketing/build_brochure.py --phone "+91 ..." --email you@x.com --out marketing/own/Aurenflow-Clinics-India-v2.pdf
                                                              # your own copy with your contact details (never uploaded)
+    Own copies are named Aurenflow-Clinics-India-vN.pdf / Aurenflow-Clinics-International-vN.pdf: raise N with every
+    new version, so a newly saved PDF never shares a name with the old one ( cg pdf  takes the highest N).
 
 Taken over from WorldReach's brochure (Aurenflow International, 13 November 2026) with clinic illustrations.
 
@@ -103,6 +105,23 @@ ART = {
           f'<rect x="130" y="54" width="9" height="48" rx="1.5" fill="{GOLD}"/>'
           f'<path d="M100 74 L118 58 L126 63 L142 40" fill="none" stroke="{NAVY}" stroke-width="3"/>'
           f'<path d="M134 39 L143 38 L142 47" fill="none" stroke="{NAVY}" stroke-width="3"/>'),
+    "social": lambda: svg(
+        f'<rect x="52" y="14" width="50" height="94" rx="9" fill="{NAVY}"/>'
+        f'<rect x="57" y="23" width="40" height="76" rx="3" fill="#fff"/>'
+        f'<circle cx="63" cy="30" r="3.6" fill="{GOLD}"/><rect x="69" y="28" width="20" height="3.2" rx="1.6" fill="{SKY_D}"/>'
+        f'<rect x="60" y="37" width="34" height="26" rx="2" fill="{SKY}"/>'
+        f'<path d="M77 40.5 L87 48 H67z" fill="{NAVY2}"/><rect x="70" y="48" width="14" height="11" fill="#fff"/>'
+        f'<rect x="75" y="52" width="4" height="7" fill="{GOLD}"/>'
+        f'<rect x="60" y="67" width="28" height="3" rx="1.5" fill="{SKY}"/><rect x="60" y="73" width="20" height="3" rx="1.5" fill="{SKY}"/>'
+        f'<rect x="60" y="81" width="34" height="10" rx="5" fill="{GOLD}"/>'
+        f'<text x="77" y="88.4" text-anchor="middle" font-family="BSans" font-weight="700" font-size="6.4" fill="#fff">BOOK</text>'
+        f'<circle cx="112" cy="30" r="13" fill="{GOLD}"/>' + heart(112, 29, 0.75, "#fff")
+        + f'<rect x="14" y="52" width="32" height="21" rx="10.5" fill="{GOLD_L}"/><path d="M22 72 L19 80 L29 73z" fill="{GOLD_L}"/>'
+          f'<circle cx="23" cy="62.5" r="2.2" fill="{NAVY}"/><circle cx="30" cy="62.5" r="2.2" fill="{NAVY}"/>'
+          f'<circle cx="37" cy="62.5" r="2.2" fill="{NAVY}"/>'
+          f'<path d="M111 80 L131 69 L131 99 L111 89z" fill="{NAVY}"/><rect x="105" y="79" width="7" height="11" rx="2" fill="{NAVY2}"/>'
+          f'<path d="M114 89 L118 100" stroke="{NAVY}" stroke-width="3.2"/>'
+          f'<path d="M137 75 q5 9 0 18 M143 70 q8 14 0 28" fill="none" stroke="{GOLD}" stroke-width="2.4"/>'),
     "reviews": lambda: svg(
         f'<rect x="46" y="16" width="56" height="92" rx="10" fill="{NAVY}"/>'
         f'<rect x="51" y="25" width="46" height="74" rx="4" fill="#fff"/>'
@@ -287,23 +306,49 @@ CSS = f"""
 body {{ font-family: BSans, Arial, sans-serif; color: {INK}; font-size: 10.5pt; line-height: 1.45; background: #fff; }}
 .page {{ width: 8.5in; height: 11in; padding: 0.55in 0.65in 0.45in; position: relative; overflow: hidden;
          page-break-after: always; display: flex; flex-direction: column; background: #fff; }}
+.page > * {{ flex-shrink: 0; }}   /* nothing may be squeezed: too much text must show up as overflow */
 .top {{ display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px;
         border-bottom: 1px solid {GOLD}; }}
 .mark {{ font-family: BSerif; font-weight: 600; font-size: 13pt; letter-spacing: 3.5px; color: {NAVY}; }}
 .tag {{ font-size: 7.8pt; letter-spacing: 2.2px; text-transform: uppercase; color: {GREY}; font-weight: 600; }}
-h1 {{ font-family: BSerif; font-weight: 500; font-size: 39pt; line-height: 1.07; letter-spacing: -0.6px;
-      color: {INK}; margin-top: 0.34in; max-width: 6.9in; }}
-h1 em {{ font-style: italic; font-weight: 400; color: {GOLD}; }}
-.sub {{ font-size: 12.2pt; color: {GREY}; margin-top: 14px; max-width: 6.4in; line-height: 1.5; }}
-.label {{ display: flex; align-items: center; gap: 12px; margin: 0.34in 0 14px; font-size: 8pt; letter-spacing: 2.6px;
+.hero {{ margin-top: 0.2in; background: {NAVY}; border-radius: 18px; padding: 20px 30px 22px; position: relative;
+         overflow: hidden; }}
+.hero::before {{ content: ""; position: absolute; right: -70px; top: -70px; width: 250px; height: 250px;
+                 border-radius: 50%; border: 1.5px solid rgba(176, 141, 87, .45); }}
+.hero::after {{ content: ""; position: absolute; right: 40px; bottom: -120px; width: 220px; height: 220px;
+                border-radius: 50%; border: 1.5px solid rgba(176, 141, 87, .28); }}
+.eyebrow {{ color: {GOLD}; font-size: 8.6pt; letter-spacing: 2.8px; text-transform: uppercase; font-weight: 700;
+            position: relative; }}
+h1 {{ font-family: BSerif; font-weight: 500; font-size: 31pt; line-height: 1.08; letter-spacing: -0.5px;
+      color: #fff; margin-top: 10px; max-width: 6.4in; position: relative; }}
+h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
+.sub {{ font-size: 11pt; color: #C9D3E2; margin-top: 10px; max-width: 6.2in; line-height: 1.5; position: relative; }}
+.figs {{ display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 0.2in; border-top: 1px solid {LINE};
+         border-bottom: 1px solid {LINE}; }}
+.fig {{ padding: 12px 14px; display: flex; align-items: center; gap: 12px; }}
+.fig + .fig {{ border-left: 1px solid {LINE}; }}
+.fig .v {{ font-family: BSerif; font-weight: 500; font-size: 26pt; line-height: 1; color: {GOLD}; letter-spacing: -0.5px;
+           flex: none; }}
+.fig .v sup {{ font-family: BSans; font-size: 9pt; color: {GREY}; margin-left: 2px; vertical-align: top; }}
+.fig .t {{ font-size: 8.9pt; color: {GREY}; line-height: 1.3; }}
+.grow {{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }}
+.gtile {{ background: {NAVY}; border-radius: 16px; padding: 10px 16px 10px 10px; display: grid;
+          grid-template-columns: 1.15in 1fr; gap: 14px; align-items: center; }}
+.gtile .art {{ background: {IVORY}; border-radius: 12px; height: 1.0in; display: flex; align-items: center;
+               justify-content: center; }}
+.gtile .art svg {{ height: 0.94in; width: auto; }}
+.gtile b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 13pt; line-height: 1.2; color: #fff; }}
+.gtile p {{ color: #C9D3E2; font-size: 9.3pt; margin-top: 4px; line-height: 1.38; }}
+.foot .s {{ text-transform: none; letter-spacing: 0; font-size: 7.2pt; }}
+.label {{ display: flex; align-items: center; gap: 12px; margin: 0.24in 0 12px; font-size: 8pt; letter-spacing: 2.6px;
           text-transform: uppercase; color: {GOLD}; font-weight: 700; }}
 .label::after {{ content: ""; flex: 1; height: 1px; background: {LINE}; }}
-.grid {{ display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 22px; row-gap: 18px; }}
-.tile .art {{ background: {IVORY}; border-radius: 16px; height: 1.14in; display: flex; align-items: center;
+.grid {{ display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 22px; row-gap: 13px; }}
+.tile .art {{ background: {IVORY}; border-radius: 16px; height: 0.84in; display: flex; align-items: center;
               justify-content: center; }}
-.tile .art svg {{ height: 1.05in; width: auto; }}
+.tile .art svg {{ height: 0.8in; width: auto; }}
 .tile b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 14.2pt; line-height: 1.2; color: {NAVY};
-           margin-top: 11px; }}
+           margin-top: 8px; }}
 .tile p {{ color: {GREY}; font-size: 10pt; margin-top: 4px; line-height: 1.4; }}
 .tile.wide {{ grid-column: 1 / -1; display: grid; grid-template-columns: 2.2in 1fr; gap: 22px; align-items: center;
               background: {NAVY}; border-radius: 16px; padding: 10px 26px 10px 10px; }}
@@ -357,9 +402,11 @@ def contact_html(d: dict, light: bool = False) -> str:
 
 def headline(text: str) -> str:
     """The last few words of the headline in gold italics ("... the customers <em>you already have.</em>")."""
-    words = esc(text).split(" ")
+    words = [f'<span style="white-space:nowrap">{w}</span>' if "-" in w else w for w in esc(text).split(" ")]
     cut = max(1, len(words) - 3)
-    return " ".join(words[:cut]) + " <em>" + " ".join(words[cut:]) + "</em>"
+    head, tail = " ".join(words[:cut]), " ".join(words[cut:])
+    # two sentences ("Every call answered. Every follow-up kept."): one line each
+    return head + ("<br>" if head.endswith(".") else " ") + "<em>" + tail + "</em>"
 
 
 def top(d: dict) -> str:
@@ -367,18 +414,24 @@ def top(d: dict) -> str:
 
 
 def page_one(d: dict) -> str:
-    tiles = "".join(
-        (f'<div class="tile wide"><div class="art">{ART[s["art"]]()}</div><div><b>{esc(s["title"])}</b>'
-         f'<p>{esc(s["text"])}</p></div></div>') if s.get("wide") else
-        (f'<div class="tile"><div class="art">{ART[s["art"]]()}</div><b>{esc(s["title"])}</b>'
-         f'<p>{esc(s["text"])}</p></div>') for s in d["services"])
+    """The first page sells: a navy headline band, three figures with their sources, the services, and the two ways
+    we help a practice grow. No contact details here (the owner, 29 Nov 2026): they are on page two."""
+    tiles = "".join(f'<div class="tile"><div class="art">{ART[s["art"]]()}</div><b>{esc(s["title"])}</b>'
+                    f'<p>{esc(s["text"])}</p></div>' for s in d["services"])
+    figs = "".join(f'<div class="fig"><div class="v">{esc(f["value"])}'
+                   + (f'<sup>{esc(f["src"])}</sup>' if f.get("src") else "")
+                   + f'</div><div class="t">{esc(f["text"])}</div></div>' for f in d.get("figures", []))
+    grow = "".join(f'<div class="gtile"><div class="art">{ART[g["art"]]()}</div><div><b>{esc(g["title"])}</b>'
+                   f'<p>{esc(g["text"])}</p></div></div>' for g in d.get("grow", []))
     return f"""<section class="page">{top(d)}
+<div class="hero"><div class="eyebrow">{esc(d.get("eyebrow", ""))}</div>
 <h1>{headline(d["headline"])}</h1>
-<p class="sub">{esc(d["subline"])}</p>
+<p class="sub">{esc(d["subline"])}</p></div>
+{f'<div class="figs">{figs}</div>' if figs else ""}
 <div class="label">What we do for you</div>
 <div class="grid">{tiles}</div>
-<div class="strip"><span class="ask">Talk to us</span>{contact_html(d)}</div>
-<div class="foot"><span>{esc(d["brand"])}</span><span>1 / 2</span></div>
+{f'<div class="label">{esc(d.get("grow_label", "Grow your practice"))}</div><div class="grow">{grow}</div>' if grow else ""}
+<div class="foot" style="margin-top:auto;padding-top:12px"><span class="s">{esc(d.get("sources", ""))}</span><span>1 / 2</span></div>
 </section>"""
 
 

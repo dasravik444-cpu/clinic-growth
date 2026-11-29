@@ -87,6 +87,10 @@ shows the first e-mail and the two follow-ups a dental clinic would get (`cg pre
 for the others). No e-mail offers reviews: in India a doctor may not ask patients for them. To change the words:
 tell me, or edit `[texts]` in `config/outreach.toml`.
 
+Your own copies of the overview (with your phone and e-mail) come from the chat as **Aurenflow-Clinics-India-v2.pdf**
+and **Aurenflow-Clinics-International-v2.pdf**. Save them into Download and type  `cg pdf` : the highest version
+number wins, so an older copy still in Download is never sent. Each new version gets a new number (v3, v4 ...).
+
 The overview PDF that answers a doctor's "yes" is `marketing/brochure.pdf`. It carries the business name
 Aurenflow and no prices; change `marketing/brochure.json` and type `cg brochure` for your own.
 

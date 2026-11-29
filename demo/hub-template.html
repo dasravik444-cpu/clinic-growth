@@ -256,12 +256,13 @@ var LEADS = __LEADS__;
   var STATUS = [
     ["Receptionist demo", "In the browser: talks, books, reminds", "good", "Live"],
     ["E-mails to clinics", "Gmail and Outlook, warm-up, follow-ups, replies", "good", "Built"],
-    ["Brochures", "India and international editions", "good", "Done"],
+    ["Brochures", "India and international editions (v2)", "good", "Done"],
     ["Patient messages", "Reminders, follow-ups, feedback; by e-mail", "good", "Built"],
     ["Leads", "61,025 clinics in 27 cities", "good", "Real data"],
     ["Phone line for the receptionist", "Needs a voice provider and a number", "warn", "Not built"],
     ["WhatsApp to patients", "Needs the WhatsApp Business API", "warn", "Not built"],
-    ["Clinic websites", "Offered in the brochure", "warn", "Not built"]
+    ["Clinic websites", "Offered in the brochure", "warn", "Not built"],
+    ["Social media ads for clinics", "Offered in the brochure; India: factual, within NMC rules", "warn", "Not built"]
   ];
   $("status").replaceChildren.apply($("status"), STATUS.map(function (s) {
     return h("div", { class: "stat" }, h("div", { class: "top" }, h("b", { text: s[0] }), h("span", { class: "pill " + s[2], text: s[3] })),

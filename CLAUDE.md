@@ -36,7 +36,15 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   `research.apply_known`; the tablet fills more from the doctors' own sites (`cg research`, `clinicleads/research.py`,
   robots.txt obeyed). Build it from the lead exports; hand it over as split .xlsx files named doctors-N-....xlsx.
 - The overview PDF has two editions: `marketing/brochure.json` (India, no reviews) and
-  `brochure-intl.json`. Rebuild both with `python marketing/build_brochure.py --all`.
+  `brochure-intl.json`. Rebuild both with `python marketing/build_brochure.py --all`. Page 1 carries no contact
+  details (owner, 29 Nov 2026). The owner's own copies (`--phone --email`, into `marketing/own/`, never in git) are
+  named Aurenflow-Clinics-India-vN.pdf (the India mailbox) and Aurenflow-Clinics-International-vN.pdf (the
+  international mailbox, a different Gmail);
+  raise N with every new version (`cg pdf` takes the highest). The social-ads service in India is factual clinic
+  information only, within the NMC guidelines of 6 Oct 2026 (docs/STRATEGY.md): never a doctor promoted personally,
+  no testimonials, before/after photos, superlatives or offers.
+- International clients (outside India) are worked by a separate session, "Medical Clinic Automation – International
+  Clients", in this same repository; this session works India.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.
