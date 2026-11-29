@@ -10,6 +10,12 @@ REPO=https://github.com/dasravik444-cpu/clinic-growth
 RAW=https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main
 NAME=clinicgrowth                         # the Ubuntu inside Termux
 DIR=/root/clinicgrowth                    # the robot's folder in it
+CMD=cg
+# The world robot (every country except India) is a second copy beside the first, with its own command:
+#   curl -fsSL https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh | bash -s intl
+case " $* " in
+  *" intl "*) DIR=/root/clinicgrowth-intl; CMD=cgw ;;
+esac
 UBUNTU=https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release
 APT=(apt-get -y -o Acquire::Retries=5 -o Dpkg::Options::=--force-confold)
 UBUNTU_PACKAGES="python3 python3-venv git nano ca-certificates"
@@ -121,23 +127,28 @@ main() {
     from_github ubuntu git clone "$REPO" "$DIR" ||
       { echo "Could not reach GitHub just now (check the Wi-Fi), then paste the setup line again."; exit 1; }
   fi
+  if [ "$CMD" = cgw ]; then
+    ubuntu bash "$DIR/android/seed_intl.sh" /root/clinicgrowth "$DIR"
+  fi
 
-  echo "== 5/5 The  cg  command..."
+  echo "== 5/5 The  $CMD  command..."
   # cg is a tiny script in Termux that runs android/cg.sh from inside Ubuntu's folder, so an update of Clinic Growth
   # also updates the command itself.
   rootfs=$(proot-distro login "$NAME" --get-proot-cmd 2>/dev/null | grep -o -- '--rootfs=[^ \\]*' | head -n 1 | cut -d= -f2)
   if [ -n "$rootfs" ] && [ -f "$rootfs$DIR/android/cg.sh" ]; then
-    printf '#!%s/bin/bash\nexec bash "%s" "$@"\n' "$PREFIX" "$rootfs$DIR/android/cg.sh" > "$PREFIX/bin/.cg.new"
-    chmod +x "$PREFIX/bin/.cg.new"
-    mv -f "$PREFIX/bin/.cg.new" "$PREFIX/bin/cg"
+    printf '#!%s/bin/bash\nexec bash "%s" "$@"\n' "$PREFIX" "$rootfs$DIR/android/cg.sh" > "$PREFIX/bin/.$CMD.new"
+    chmod +x "$PREFIX/bin/.$CMD.new"
+    mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/cg"
   else
-    echo "(The cg command could not be set up: Ubuntu's folder was not found. Paste the setup line again.)"
+    echo "(The $CMD command could not be set up: Ubuntu's folder was not found. Paste the setup line again.)"
     exit 1
   fi
 
   echo
   if [ "${1:-}" = update ]; then
     echo "Updated."
+  elif [ "$CMD" = cgw ]; then
+    echo "Done: the world robot is installed (command  cgw ). Next:   cgw settings   (its own mailbox)   then   cgw check"
   else
     echo "Done. Next:   cg getkey   then   cg settings   then   cg check     (docs/SETUP.md)"
   fi

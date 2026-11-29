@@ -258,7 +258,9 @@ def test_mailboxes_come_from_the_settings(tmp_path, monkeypatch):
     assert isinstance(open_mailbox(boxes[1]), GraphMailbox) and isinstance(open_mailbox(boxes[2]), SmtpMailbox)
     from clinicreach.outreach import config as C
 
-    assert C.load(settings=st)["markets"] == ["us", "gb"]
+    assert C.load(settings={**st, "ROBOT": "intl"})["markets"] == ["us", "gb"]
+    india = C.load(settings={**st, "ROBOT": "india"})      # the India robot never works the other countries
+    assert india["markets"] == [] and india["markets_elsewhere"] == ["us", "gb"]
 
 
 # ------------------------------------------------------------------ the address checker and the text check
@@ -387,3 +389,28 @@ def test_the_whatsapp_number_is_in_the_first_and_last_e_mail_when_set():
     assert f"or message me on WhatsApp: {phone}." in T.follow_up(lead, o, 2)
     bare = outreach_config(sender={**SENDER, "phone": ""})
     assert "message me on WhatsApp" not in T.first_email(lead, bare)[1]
+
+
+def test_the_two_robots_share_the_sheet_and_nothing_else():
+    from clinicreach.outreach import config as C
+
+    st = {"MARKETS": "in,us,gb", "WR_SHEET_ID": "same-sheet"}
+    india, intl = C.load(settings={**st, "ROBOT": "india"}), C.load(settings={**st, "ROBOT": "intl"})
+    assert india["markets"] == ["in"] and intl["markets"] == ["us", "gb"]
+    assert india["tabs"]["outreach"] == "Outreach" and intl["tabs"]["outreach"] == "Outreach Intl"
+    assert intl["tabs"]["dashboard"] == "Dashboard Intl" and intl["tabs"]["preview"] == "Email Preview Intl"
+    assert india["tabs"]["dnc"] == intl["tabs"]["dnc"] == "Do Not Contact"      # a "stop" counts for both
+    assert len(set(intl["tabs"].values()) & set(india["tabs"].values())) == 1
+    assert intl["email"]["day_tz"] == "America/New_York" and india["email"]["day_tz"] == "Asia/Kolkata"
+    assert C.load(settings={"ROBOT": "intl"})["markets"] == ["us", "gb"]         # no MARKETS line yet
+
+
+def test_which_robot_comes_from_the_setting_or_the_folder(monkeypatch):
+    from clinicreach import settings as S
+
+    monkeypatch.delenv("CG_ROBOT", raising=False)
+    assert S.robot({"ROBOT": "intl"}) == "intl" and S.robot({"ROBOT": "india"}) == "india"
+    monkeypatch.setattr(S, "ROOT", S.Path("/root/clinicgrowth-intl"))
+    assert S.robot({}) == "intl"
+    monkeypatch.setattr(S, "ROOT", S.Path("/root/clinicgrowth"))
+    assert S.robot({}) == "india"

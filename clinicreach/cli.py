@@ -197,6 +197,13 @@ def cmd_check(_a) -> int:
     notify = str(s.get("notify_email") or "").strip()
     line(bool(notify), f"replies from clinics are sent on to {notify}" if notify else
          "replies from clinics are only in the mailbox they came to (NOTIFY_EMAIL: cg set NOTIFY_EMAIL you@x.com)", warn=True)
+    me = "the world robot (cgw)" if o.get("robot") == "intl" else "the India robot (cg)"
+    print(f"     this is {me}: {'every country except India' if o.get('robot') == 'intl' else 'India only'}")
+    for code in o.get("markets_elsewhere") or []:
+        other = "the India robot (cg)" if code == "in" else "the world robot (cgw)"
+        line(False, f"{code} is worked by {other}, not this one: take it out of MARKETS here", warn=True)
+    if not markets:
+        line(False, "no country to work: MARKETS is empty for this robot (cg set MARKETS ...)")
     print(f"     markets: {', '.join(f'{m.name} ({len(m.cities)} cities)' for m in markets)};  "
           f"mode: {'LIVE' if o['mode'] == 'live' else 'dry-run (LIVE=yes in settings switches sending on)'}")
     sheet_id = settings.get("WR_SHEET_ID", "")

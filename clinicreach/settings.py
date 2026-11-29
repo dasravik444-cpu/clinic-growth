@@ -31,6 +31,20 @@ KINDS = ("gmail", "outlook", "smtp")
 PRESETS = {"gmail": {"smtp_host": "smtp.gmail.com", "smtp_port": 587, "imap_host": "imap.gmail.com"}}
 
 
+INTL_SUFFIX = "-intl"          # the world robot's folder: /root/clinicgrowth-intl (android/setup.sh intl)
+
+
+def robot(settings: dict | None = None) -> str:
+    """Which of the two robots this copy is: "india" (cg, India only) or "intl" (cgw, every other country).
+    Taken from ROBOT in settings.txt, else CG_ROBOT, else the folder's name."""
+    v = str((settings or {}).get("ROBOT") or os.environ.get("CG_ROBOT") or "").strip().lower()
+    if v in ("intl", "international", "world"):
+        return "intl"
+    if v in ("india", "in"):
+        return "india"
+    return "intl" if ROOT.name.endswith(INTL_SUFFIX) else "india"
+
+
 def data_dir() -> Path:
     return Path(os.environ.get("WR_DATA_DIR") or ROOT / "data")
 

@@ -73,6 +73,33 @@ DEFAULTS: dict = {
 }
 
 
+INTL_TAB_SUFFIX = " Intl"
+SHARED_TABS = ("dnc",)        # a "stop" from a clinic counts for both robots
+
+
+def S_robot(settings: dict) -> str:
+    from .. import settings as S
+
+    return S.robot(settings)
+
+
+def apply_robot(o: dict, robot: str) -> dict:
+    """The two robots share one Google Sheet and nothing else. The India robot (cg) works only India; the world robot
+    (cgw) only the other countries, writes its own tabs (" Intl") and counts its days in New York time."""
+    robot = robot or "india"
+    o["robot"] = robot
+    if robot == "intl" and o["markets"] == DEFAULTS["markets"]:
+        o["markets"] = ["us", "gb"]           # no MARKETS line yet: the first two countries
+    mine = [m for m in o["markets"] if (m == "in") == (robot == "india")]
+    o["markets_elsewhere"] = [m for m in o["markets"] if m not in mine]
+    o["markets"] = mine
+    if robot == "intl":
+        o["tabs"] = {k: v if k in SHARED_TABS or v.endswith(INTL_TAB_SUFFIX) else v + INTL_TAB_SUFFIX
+                     for k, v in o["tabs"].items()}
+        o["email"]["day_tz"] = o["email"].get("day_tz_intl") or "America/New_York"
+    return o
+
+
 class OutreachConfigError(ValueError):
     pass
 
@@ -125,7 +152,7 @@ def validate(o: dict) -> None:
         raise OutreachConfigError("config/outreach.toml:\n  - " + "\n  - ".join(errors))
 
 
-def load(path: str | Path | None = None, settings: dict | None = None) -> dict:
+def load(path: str | Path | None = None, settings: dict | None = None, robot: str = "") -> dict:
     """config/outreach.toml over the defaults; the sender's details and MARKETS / LIVE come from settings.txt."""
     path = Path(path) if path else ROOT / "config" / "outreach.toml"
     raw = {}
@@ -144,6 +171,7 @@ def load(path: str | Path | None = None, settings: dict | None = None) -> dict:
             o["markets"] = [m.strip().lower() for m in str(settings["MARKETS"]).split(",") if m.strip()]
         if settings.get("LIVE"):
             o["mode"] = "live" if S.flag(settings, "LIVE", False) else "dry-run"
+    apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))
     validate(o)
     return o
 

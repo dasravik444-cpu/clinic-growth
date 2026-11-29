@@ -24,16 +24,23 @@
 # it (Termux:API app). Your other robots are never touched: this one has its own Ubuntu (clinicgrowth), its own
 # folder (~/.clinicgrowth), its own job number (7821) and its own start-up file. Termux's keep-awake lock is shared
 # with them, so it is taken here but never released.
+#
+# Two robots, one Google Sheet: cg (India, folder clinicgrowth, job 7821) and cgw (every other country, folder
+# clinicgrowth-intl, job 7822). Each has its own settings, mailbox, memory, switch and start-up file; which one this
+# is follows from the folder this script sits in.
 NAME=clinicgrowth
-DIR=/root/clinicgrowth
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 HOST_DIR="$(dirname "$(dirname "$SELF")")"          # the same folder, seen from Termux
-HOME_DIR="$HOME/.clinicgrowth"
+case "$(basename "$HOST_DIR")" in
+  *-intl) ROBOT=intl; CMD=cgw; DIR=/root/clinicgrowth-intl; HOME_DIR="$HOME/.clinicgrowth-intl"; JOB_ID=7822
+          BOOT=clinicgrowth-intl ;;
+  *)      ROBOT=india; CMD=cg; DIR=/root/clinicgrowth; HOME_DIR="$HOME/.clinicgrowth"; JOB_ID=7821
+          BOOT=clinicgrowth ;;
+esac
 PIDFILE="$HOME_DIR/robot.pid"
 STOPFLAG="$HOME_DIR/stopped"                        # cg off: stays off, also after a restart of the tablet
 LOGF="$HOME_DIR/service.log"
 STATUS="$HOST_DIR/data/robot-status.json"
-JOB_ID=7821
 WAIT=${WR_WAIT_SECONDS:-60}
 
 inside() { proot-distro login "$NAME" -- bash "$DIR/android/inside.sh" "$@"; }
@@ -110,8 +117,8 @@ start() {
 
 autostart() {
   mkdir -p "$HOME/.termux/boot" "$HOME_DIR"
-  printf '#!%s/bin/bash\ntermux-wake-lock\nexec bash "%s" watchdog\n' "$PREFIX" "$SELF" > "$HOME/.termux/boot/clinicgrowth"
-  chmod 700 "$HOME/.termux/boot/clinicgrowth"
+  printf '#!%s/bin/bash\ntermux-wake-lock\nexec bash "%s" watchdog\n' "$PREFIX" "$SELF" > "$HOME/.termux/boot/$BOOT"
+  chmod 700 "$HOME/.termux/boot/$BOOT"
   printf '#!%s/bin/bash\nexec bash "%s" watchdog\n' "$PREFIX" "$SELF" > "$HOME_DIR/watchdog-job.sh"
   chmod 700 "$HOME_DIR/watchdog-job.sh"
   if command -v termux-job-scheduler >/dev/null 2>&1 &&
@@ -136,16 +143,16 @@ stop() {
     if running; then kill -TERM "$(cat "$PIDFILE")" 2>/dev/null; sleep 3; fi
   fi
   running || rm -f "$PIDFILE"
-  echo "The robot is off. It stays off (also after a restart of the tablet) until:  cg on"
+  echo "The robot is off. It stays off (also after a restart of the tablet) until:  $CMD on"
 }
 
 switch_line() {
   if [ -f "$STOPFLAG" ]; then
     if robot_alive; then echo "Switch: OFF - the robot finishes the step it is on, then stops"
-    else echo "Switch: OFF (cg on starts it)"; fi
+    else echo "Switch: OFF ($CMD on starts it)"; fi
   elif robot_alive; then echo "Switch: ON"
   elif running; then echo "Switch: ON - the robot is starting (if this stays, cg log shows why)"
-  else echo "Switch: not running (cg on starts it)"; fi
+  else echo "Switch: not running ($CMD on starts it)"; fi
 }
 
 case "${1:-help}" in
@@ -158,12 +165,13 @@ case "${1:-help}" in
   watchdog)    [ -f "$STOPFLAG" ] || running || { echo "$(stamp) watchdog: not running - starting" >> "$LOGF"; start; } ;;
   whatsapp)    shift; exec bash "$HOST_DIR/android/whatsapp.sh" "$@" ;;
   update)      set -o pipefail
-               curl -fsSL --retry 5 "https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh" | bash -s update ||
-                 { echo "The update stopped - check the internet and type  cg update  again."; exit 1; }
-               echo "If the robot is on, it takes the new version at its next job (or now:  cg off  then  cg on )." ;;
+               curl -fsSL --retry 5 "https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh" | bash -s update "$ROBOT" ||
+                 { echo "The update stopped - check the internet and type  $CMD update  again."; exit 1; }
+               echo "If the robot is on, it takes the new version at its next job (or now:  $CMD off  then  $CMD on )." ;;
   leads|emails|hunt|research)
                termux-wake-lock 2>/dev/null; inside "$@" ;;
   help|-h|--help|"")
-               sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//' ;;
+               if [ "$ROBOT" = intl ]; then echo "The world robot (every country except India). Same commands as cg:"; fi
+               sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//' | sed "s/\bcg /$CMD /g" ;;
   *)           inside "$@" ;;
 esac

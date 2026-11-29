@@ -47,7 +47,7 @@ def test_emails_come_before_the_other_jobs_and_a_switched_off_job_never_runs():
 
 
 def test_no_email_run_is_started_while_every_market_sleeps(monkeypatch, tmp_path):
-    monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "us,gb"})
+    monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "us,gb", "ROBOT": "intl"})
     assert robot.office_hours_somewhere(ts("2026-11-11 21:00"))          # 15:30 in London, 10:30 in New York
     assert not robot.office_hours_somewhere(ts("2026-11-11 09:00"))      # night in the US, 3:30 in London
     assert not robot.office_hours_somewhere(ts("2026-11-14 21:00"))      # a Saturday
@@ -178,9 +178,12 @@ def test_cg_check_asks_for_a_postal_address_only_where_the_law_does(monkeypatch,
     monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "in", "SENDER_NAME": "A", "SENDER_BUSINESS": "B"})
     cli.cmd_check(None)
     assert "postal address" not in capsys.readouterr().out
-    monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "in,us", "SENDER_NAME": "A", "SENDER_BUSINESS": "B"})
+    monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "in,us", "SENDER_NAME": "A", "SENDER_BUSINESS": "B",
+                                                     "ROBOT": "intl"})
     cli.cmd_check(None)
-    assert "[!!] postal address missing (POSTAL_ADDRESS): the law in United States" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "[!!] postal address missing (POSTAL_ADDRESS): the law in United States" in out
+    assert "in is worked by the India robot (cg), not this one" in out
 
 
 def test_cg_set_writes_one_setting_in_place(tmp_path, monkeypatch, capsys):

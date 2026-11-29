@@ -50,7 +50,9 @@ OUTLOOK_CLIENT_ID=
 #      MAILBOX_2_MARKETS=us,gb,ca,au,nz,ie
 #    Follow-ups and answers always come from the mailbox that wrote first.
 
-# 4. Which countries: in = India. Later also: us, gb, ca, au, nz, ie, ae, sg (several: in,gb,us)
+# 4. Which countries. Two robots: cg works India only (in), cgw every other country (us, gb, ...). A country of the
+#    other robot is left out here, with a note in  cg check . Both use the same Google Sheet (WR_SHEET_ID).
+#    Which countries: in = India. Later also: us, gb, ca, au, nz, ie, ae, sg (several: in,gb,us)
 MARKETS=in
 
 # 5. The big switch. no = everything is prepared and shown in the Sheet's "Email Preview" tab, nothing is sent.

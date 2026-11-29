@@ -16,9 +16,14 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
 
 - This project is separate from worldreach, plant-parlour and agency-lead-lab. Do not mix data or
   settings with them. `leadgen/` and `clinicreach/` are copies of worldreach's lead finder and sending
-  engine: when a fix is made in one project, consider the other. On the tablet this robot has its own
-  Ubuntu (`clinicgrowth`), folder (`~/.clinicgrowth`), job number (7821) and ONE Termux command (`cg`);
-  never touch the other robots' (`wr`, `pp`, `robot`).
+  engine: when a fix is made in one project, consider the other. On the tablet this project has its own
+  Ubuntu (`clinicgrowth`) with TWO robots that share only the Google Sheet (owner, 29 Nov 2026: "keep the 2 robots
+  separate ... just use the same Google sheet"): `cg` = India (folder `/root/clinicgrowth`, `~/.clinicgrowth`, job
+  7821, the India Gmail) and `cgw` = every other country (folder `/root/clinicgrowth-intl`,
+  `~/.clinicgrowth-intl`, job 7822, the international Gmail; installed with `setup.sh | bash -s intl`). Each has its
+  own settings.txt, memory, LIVE switch and start-up file. `ROBOT` (settings, else the folder name) decides which
+  one a copy is; the India robot drops foreign MARKETS and the world robot drops `in`; the world robot's Sheet tabs
+  end in " Intl", except the shared "Do Not Contact". Never touch the other robots' (`wr`, `pp`, `robot`).
 - Never ask for app passwords, the Google key file or other secrets in chat: the owner types them into
   `cg settings`.
 - No e-mail to a clinic offers reviews or makes a medical claim (`tests/reach/test_mail.py` checks every
@@ -44,10 +49,9 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   information only, within the NMC guidelines of 6 Oct 2026 (docs/STRATEGY.md): never a doctor promoted personally,
   no testimonials, before/after photos, superlatives or offers.
 - International clients (outside India) are worked by a separate session, "Medical Clinic Automation – International
-  Clients", in this same repository; this session works India. Each mailbox writes first e-mails only to the
-  markets on its `MAILBOX_n_MARKETS` line in settings.txt (empty = every market): India from the India Gmail
-  (`in`), every other country from the international Gmail (`us,gb,...`). Follow-ups come from the mailbox that
-  wrote first.
+  Clients", in this same repository; this session works India. The international clients are worked by the world
+  robot (`cgw`), the Indian ones by `cg`. Within one robot, `MAILBOX_n_MARKETS` can still limit a mailbox to some
+  markets (empty = every market of that robot); follow-ups come from the mailbox that wrote first.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.
