@@ -107,6 +107,17 @@ It adds every Indian clinic to the **Clinics IN** tab (about 33,000; a few minut
 left as they are, so importing twice adds nothing. The best leads have Priority **High** and are written to first;
 a hospital doctor who also has a clinic says so in the **Signals** column.
 
+### Replies sent on to your own e-mail
+
+When a clinic answers with interest or a question, the robot e-mails you at once: who it is, their phone and what
+they wrote (the overview PDF has already gone back to them if they asked for it). Say where:
+
+```
+cg set NOTIFY_EMAIL your-own@gmail.com
+```
+
+Answer the clinic from the mailbox it wrote to, so the conversation stays in one place.
+
 ### The doctor tables: degrees, experience, hospitals
 
 The doctor tables from the chat (**doctors-0 ... doctors-6 .xlsx**) are for your calls. Their researched columns

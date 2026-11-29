@@ -35,6 +35,18 @@ def test_dry_run_prepares_and_checks_the_emails_and_sends_nothing(tmp_path):
     assert store.box("sender1@gmail.com").get("cap_day") is None      # a look does not start the warm-up
 
 
+def test_a_run_on_a_sunday_writes_nothing_and_says_why(tmp_path):
+    client, session = sheet({"Leads US": [lead_row(i) for i in range(1, 6)]})
+    mb = FakeMailbox("sender1@gmail.com")
+    for day, planned in (("2026-11-29 10:00", 0), ("2026-11-30 10:00", 5)):       # Sunday, then Monday
+        clock = Clock(day)
+        store = Store(str(tmp_path / f"{planned}.sqlite"))
+        code, summary = engine(store, clock, [box(1)], {mb.address: mb}, client=client, live=False).run()
+        assert code == 0 and summary["planned"] == planned
+        said = " ".join(summary["notes"])
+        assert ("no clinic is in its working hours now (Mon-Fri" in said) == (planned == 0), said
+
+
 def test_first_day_sends_fifty_spread_over_the_office_hours(tmp_path):
     clock = Clock()
     mb = FakeMailbox("sender1@gmail.com", clock=clock)
@@ -148,6 +160,8 @@ def test_a_plain_yes_gets_the_overview_at_once_and_the_owner_is_told(tmp_path, m
     alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
     assert len(alert) == 1 and "2 new replies" in str(alert[0]["Subject"])
     assert "overview PDF went back to them automatically" in body_text(alert[0])
+    text = body_text(alert[0])          # what the owner gets: who, their phone, their own words
+    assert "Yes please, send it over." in text and "Do you have prices?" in text and "Phone: " in text
     assert status_of(session, "Leads US", "AUS-1") == "Interested - call now"
     replies = tab(session, "Replies")
     assert {r["Reply Type"] for r in replies} == {"Interested"} and len(replies) == 2

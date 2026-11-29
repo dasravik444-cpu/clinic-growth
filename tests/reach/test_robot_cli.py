@@ -181,3 +181,15 @@ def test_cg_check_asks_for_a_postal_address_only_where_the_law_does(monkeypatch,
     monkeypatch.setattr(S, "load", lambda *a, **k: {"MARKETS": "in,us", "SENDER_NAME": "A", "SENDER_BUSINESS": "B"})
     cli.cmd_check(None)
     assert "[!!] postal address missing (POSTAL_ADDRESS): the law in United States" in capsys.readouterr().out
+
+
+def test_cg_set_writes_one_setting_in_place(tmp_path, monkeypatch, capsys):
+    import argparse
+
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    (tmp_path / "settings.txt").write_text("SENDER_NAME=Ravi\n# Optional\nNOTIFY_EMAIL=\nLIVE=no\n")
+    assert cli.cmd_set(argparse.Namespace(key="notify_email", value=["owner@example.org"])) == 0
+    assert cli.cmd_set(argparse.Namespace(key="LIVE", value=["yes"])) == 0
+    assert (tmp_path / "settings.txt").read_text() == "SENDER_NAME=Ravi\n# Optional\nNOTIFY_EMAIL=owner@example.org\nLIVE=yes\n"
+    assert "sent on to this address" in capsys.readouterr().out
+    assert cli.cmd_set(argparse.Namespace(key="MAILBOX_1_PASSWORD", value=["x"])) == 2      # secrets: only in the editor

@@ -19,6 +19,7 @@
     clinic ...            the service for a clinic that signed: messages to its own patients
                           (demo | new | list | preview | run | sheet | report | stop)
     pdf                   use your own copies of the overview PDFs (saved in the Download folder)
+    set KEY VALUE         one setting without the editor, e.g.  set NOTIFY_EMAIL you@x.com  or  set LIVE yes
     research [FILE ...]   read the doctors' own websites for degrees, experience and hospitals (doctor tables
                           doctors-*.xlsx from Claude, in Download) into doctors-...-researched.xlsx
     brochure              build marketing/brochure.pdf again (after changing marketing/brochure.json)
@@ -193,6 +194,9 @@ def cmd_check(_a) -> int:
              f"missing (POSTAL_ADDRESS): the law in {', '.join(need_address)} asks for it in every sales e-mail"))
     line(bool(s["phone"]), "WhatsApp / phone " + ("set" if s["phone"] else "not set (SENDER_PHONE): the e-mails then show none"),
          warn=True)
+    notify = str(s.get("notify_email") or "").strip()
+    line(bool(notify), f"replies from clinics are sent on to {notify}" if notify else
+         "replies from clinics are only in the mailbox they came to (NOTIFY_EMAIL: cg set NOTIFY_EMAIL you@x.com)", warn=True)
     print(f"     markets: {', '.join(f'{m.name} ({len(m.cities)} cities)' for m in markets)};  "
           f"mode: {'LIVE' if o['mode'] == 'live' else 'dry-run (LIVE=yes in settings switches sending on)'}")
     sheet_id = settings.get("WR_SHEET_ID", "")
@@ -850,6 +854,51 @@ def print_sheet(s: dict) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------- brochure
+SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID")
+
+
+def set_setting(path: Path, key: str, value: str) -> None:
+    """Write KEY=VALUE into settings.txt: the line is replaced where it is (a commented-out one too), or added."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    out, done = [], False
+    for line in lines:
+        bare = line.strip().lstrip("#").strip()
+        if not done and bare.split("=", 1)[0].strip().upper() == key and "=" in bare:
+            out.append(f"{key}={value}")
+            done = True
+        else:
+            out.append(line)
+    if not done:
+        out.append(f"{key}={value}")
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def cmd_set(a) -> int:
+    """cg set NOTIFY_EMAIL you@x.com  - one setting without opening the editor (taken over from WorldReach)."""
+    key = a.key.strip().upper()
+    if key not in SETTABLE:
+        print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}. For mailboxes and passwords use  cg settings .")
+        return 2
+    value = " ".join(a.value).strip()
+    path = ROOT / "settings.txt"
+    if not path.exists() and (ROOT / "settings-example.txt").exists():
+        path.write_text((ROOT / "settings-example.txt").read_text(encoding="utf-8"), encoding="utf-8")
+    set_setting(path, key, value)
+    print(f"Saved: {key}={value}")
+    if key == "NOTIFY_EMAIL":
+        print("A clinic that answers (interested, or with a question) is now sent on to this address: who it is, their "
+              "phone and what they wrote. Answer them from the mailbox they wrote to.")
+    if key == "LIVE":
+        print("Sending is " + ("ON: e-mails go out in the clinics' working hours." if value.lower() == "yes"
+                               else "OFF: e-mails are only prepared (Email Preview tab)."))
+    return 0
+
+
 def cmd_research(a) -> int:
     """The doctors' own websites, read for what the doctor tables lack. Writes NAME-researched.xlsx beside each table
     in the Download folder; run it again to continue (each site is read once)."""
@@ -976,6 +1025,9 @@ def build_parser() -> argparse.ArgumentParser:
     im = sub.add_parser("import", help="put a ready lead list into the Google Sheet")
     im.add_argument("files", nargs="*", help="default: the clinic-leads files in your Download folder")
     sub.add_parser("pdf", help="use your own copies of the overview PDFs (from the Download folder)")
+    st = sub.add_parser("set", help="one setting without the editor, e.g.  cg set NOTIFY_EMAIL you@x.com")
+    st.add_argument("key")
+    st.add_argument("value", nargs="+")
     rs = sub.add_parser("research", help="read the doctors' own websites for degrees, experience and hospitals")
     rs.add_argument("files", nargs="*", help="default: the doctors-*.xlsx tables in your Download folder")
     rs.add_argument("--max", type=int, default=300, help="at most this many websites this time")
@@ -998,7 +1050,7 @@ def main(argv=None) -> int:
            "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
            "pdf": cmd_pdf, "clinic": cmd_clinic,
-           "import": cmd_import, "research": cmd_research}[a.cmd]
+           "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]
     try:
         if a.cmd in ("emails", "leads", "hunt"):
             try:

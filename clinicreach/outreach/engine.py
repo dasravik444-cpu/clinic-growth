@@ -105,6 +105,7 @@ class Engine:
         self.test_to = [a.strip() for a in test_to if a and "@" in a]
         self.bcc = bcc
         self.notes: list[str] = []
+        self.info: list[str] = []          # said on the screen only (not written to the Report tab every hour)
         self.alerts: list[str] = []                # for the owner's e-mail: pauses, logins that stopped working
         self.code = 0
         self.stats = {"new": 0, "followups": 0, "overviews": 0, "bounces": 0, "positive": 0, "negative": 0, "other": 0,
@@ -156,9 +157,12 @@ class Engine:
 
     def _open_for(self, lead: Lead, ts: float | None = None) -> bool:
         """Is it office hours at this business right now?"""
+        return self._open_at(lead.tz, lead.country, ts)
+
+    def _open_at(self, tz: str | None, country: str = "", ts: float | None = None) -> bool:
         e = self.o["email"]
-        local = datetime.fromtimestamp(self.now() if ts is None else ts, get_tz(lead.tz or e["day_tz"]))
-        off = [str(d) for d in e["skip_dates"]] + [str(d) for d in (e.get("holidays") or {}).get(lead.country, [])]
+        local = datetime.fromtimestamp(self.now() if ts is None else ts, get_tz(tz or e["day_tz"]))
+        off = [str(d) for d in e["skip_dates"]] + [str(d) for d in (e.get("holidays") or {}).get(country, [])]
         if DAY_NAMES[local.weekday()] not in e["days"] or local.date().isoformat() in off:
             return False
         return minutes(e["window_start"]) <= local.hour * 60 + local.minute < minutes(e["window_end"])
@@ -231,6 +235,7 @@ class Engine:
         self._check_inboxes()
         self._mark_no_reply()
         self._send_emails()
+        self._closed_info()
         self._whatsapp_queue()
         status = "ok"
         if sheet is not None:
@@ -261,6 +266,17 @@ class Engine:
         kept = [ld for ld in self.leads if ld.category_key not in skip and SL.domain(ld.website) not in rosters]
         self.stats["not_a_practice"] = self.stats.get("not_a_practice", 0) + len(self.leads) - len(kept)
         self.leads = kept
+
+    def _closed_info(self) -> None:
+        """A run that wrote nothing because every clinic is closed now (night, weekend, holiday) says so."""
+        if self.max_emails is not None or self.stats["new"] or self.stats["planned"]:
+            return
+        places = {(ld.tz, ld.country) for ld in self.leads if ld.fresh and (ld.emails or ld.unverified_emails)}
+        if places and not any(self._open_at(tz, country) for tz, country in places):
+            e = self.o["email"]
+            days = "-".join(d.capitalize() for d in (e["days"][0], e["days"][-1])) if e["days"] else ""
+            self.info.append(f"no clinic is in its working hours now ({days} {e['window_start']}-{e['window_end']}, "
+                             "their own time, holidays off): new e-mails go out in the next working hours")
 
     def _did_something(self) -> bool:
         s = self.stats
@@ -993,7 +1009,7 @@ class Engine:
             if note not in self.notes:
                 self.notes.append(note)
         return {"status": status, "mode": "live" if self.live else "dry-run", **self.stats,
-                "limits_today": dict(self.caps), "notes": self.notes}
+                "limits_today": dict(self.caps), "notes": self.notes + self.info}
 
 
 def overview_pdf(o: dict, market: str = "") -> Path | None:
