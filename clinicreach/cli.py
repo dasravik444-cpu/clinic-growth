@@ -688,7 +688,7 @@ def market_of_prefixes() -> dict[str, str]:
     return out
 
 
-def import_files(paths: list, client_factory=None) -> dict:
+def import_files(paths: list, client_factory=None, robot: str = "") -> dict:
     """Add lead files to the Google Sheet, each lead into its own market's tab ("Clinics IN" ...). Leads already in
     the Sheet stay exactly as they are; chains and leads without any contact are left out."""
     import re as _re
@@ -709,6 +709,9 @@ def import_files(paths: list, client_factory=None) -> dict:
         else:
             unknown += 1
     out = {"rows read": len(rows), "unknown city": unknown}
+    if robot:                   # each robot fills only its own countries' tabs (India: cg, the rest: cgw)
+        theirs = [c for c in groups if (c == "in") != (robot == "india")]
+        out["left out: the other robot's countries"] = sum(len(groups.pop(c)) for c in theirs)
     for code, part in sorted(groups.items()):
         cfg = load_config(str(C.city_files(code)[0]))
         client = client_factory() if client_factory else SheetsClient(cfg.sheet_id)
@@ -735,13 +738,17 @@ def cmd_import(a) -> int:
     from leadgen.sheets import SheetsError
 
     try:
-        stats = import_files(paths)
+        stats = import_files(paths, robot=o.get("robot", ""))
     except SheetsError as exc:
         print(f"Google Sheet error: {exc}")
         return 2
     except Exception as exc:  # noqa: BLE001 - a damaged key file, say: one clear line instead of a traceback
         print(f"Could not open the Google Sheet: {type(exc).__name__}: {exc} (cg check shows what is wrong)")
         return 2
+    if stats.get("left out: the other robot's countries"):
+        other = "cgw" if o.get("robot") == "india" else "cg"
+        print(f"{stats['left out: the other robot' + chr(39) + 's countries']} clinics belong to the other robot's "
+              f"countries: left out here ({other} import adds them).")
     for tab, s in stats.items():
         if isinstance(s, dict):
             print(f"{tab}: {s.get('added to the sheet', 0)} added, {s.get('already in the sheet', 0)} were there already, "

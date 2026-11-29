@@ -170,6 +170,10 @@ def test_cg_import_puts_each_lead_into_its_market_tab(tmp_path, monkeypatch):
     assert [r[2] for r in session.tabs["Clinics GB"]["rows"][1:]] == ["Harley Smile Ltd"]
     again = cli.import_files([path], client_factory=lambda: SheetsClient("sheet-id", session=session))
     assert again["Clinics IN"]["already in the sheet"] == 2                     # importing twice adds nothing
+    world = FakeSheetsSession()                                                 # cgw import: only its countries
+    mine = cli.import_files([path], client_factory=lambda: SheetsClient("sheet-id", session=world), robot="intl")
+    assert "Clinics IN" not in world.tabs and mine["left out: the other robot's countries"] == 4
+    assert [r[2] for r in world.tabs["Clinics GB"]["rows"][1:]] == ["Harley Smile Ltd"]
     monkeypatch.setenv("DOWNLOAD_DIR", str(tmp_path))
     assert cli.download_files("clinic-leads*.csv") == [path]
 
