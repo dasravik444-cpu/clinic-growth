@@ -44,7 +44,10 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   information only, within the NMC guidelines of 6 Oct 2026 (docs/STRATEGY.md): never a doctor promoted personally,
   no testimonials, before/after photos, superlatives or offers.
 - International clients (outside India) are worked by a separate session, "Medical Clinic Automation – International
-  Clients", in this same repository; this session works India.
+  Clients", in this same repository; this session works India. Each mailbox writes first e-mails only to the
+  markets on its `MAILBOX_n_MARKETS` line in settings.txt (empty = every market): India from the India Gmail
+  (`in`), every other country from the international Gmail (`us,gb,...`). Follow-ups come from the mailbox that
+  wrote first.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.
@@ -57,7 +60,7 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   its own outreach mailboxes, none shared with WorldReach or the other robots (owner's decision,
   13 Nov 2026, on Claude's recommendation).
 - WhatsApp is never automated from a personal number; only the official Business API with opt-in.
-- Tests: `python -m pytest -q` (170) and `node --test demo/engine.test.js` (10).
+- Tests: `python -m pytest -q` (173; `test_runner_e2e` full-cycle fails on 29 Nov 2026, before the mailbox change) and `node --test demo/engine.test.js` (10).
 - Leads from a Claude cloud session: `python scripts/cloud_leads.py fetch`, then `run --all`, then
   `python -m clinicleads shortlist`. It needs only the Overture Maps storage host, which the default
   network already allows. Clinic websites cannot be read from a cloud session, so e-mails found only

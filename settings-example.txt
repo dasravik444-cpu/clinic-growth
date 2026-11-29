@@ -44,6 +44,12 @@ OUTLOOK_CLIENT_ID=
 #    A mailbox on your own domain (Google Workspace, Zoho ...): MAILBOX_6=smtp, address, app password, and
 #    MAILBOX_6_SMTP_HOST=smtp.yourprovider.com   MAILBOX_6_IMAP_HOST=imap.yourprovider.com
 
+#    Which countries each mailbox writes to (optional; empty = every country in MARKETS). India from one Gmail,
+#    the rest of the world from another, for example:
+#      MAILBOX_1_MARKETS=in
+#      MAILBOX_2_MARKETS=us,gb,ca,au,nz,ie
+#    Follow-ups and answers always come from the mailbox that wrote first.
+
 # 4. Which countries: in = India. Later also: us, gb, ca, au, nz, ie, ae, sg (several: in,gb,us)
 MARKETS=in
 

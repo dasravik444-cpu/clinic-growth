@@ -12,6 +12,7 @@
     MAILBOX_1_PASSWORD=abcd efgh ...    gmail/smtp: the app password (outlook signs in with  cg outlook-login 1 )
     MAILBOX_2=outlook
     MAILBOX_2_ADDRESS=you@outlook.com
+    MAILBOX_2_MARKETS=us,gb             optional: this mailbox writes only to these markets (empty = every market)
     OUTLOOK_CLIENT_ID=...               the "Application (client) ID" of your Microsoft app registration
 
 Up to MAX_MAILBOXES mailboxes. A mailbox of kind smtp also takes MAILBOX_n_SMTP_HOST, _SMTP_PORT, _IMAP_HOST
@@ -52,6 +53,7 @@ class MailboxConfig:
     tenant: str = "common"     # outlook: "consumers" (outlook.com), "organizations" or a tenant id
     max_per_day: int = 0       # 0 = the warm-up plan's own top
     same_as: int = 0           # the number of an earlier mailbox with the same address (a typing mistake)
+    markets: tuple = ()        # MAILBOX_n_MARKETS: the markets it writes first e-mails to (empty = every market)
 
     @property
     def key(self) -> str:
@@ -60,6 +62,10 @@ class MailboxConfig:
     @property
     def domain(self) -> str:
         return self.address.rsplit("@", 1)[-1].lower() if "@" in self.address else ""
+
+    def serves(self, market: str) -> bool:
+        """May this mailbox write a first e-mail to a lead of this market ("in", "us" ...)?"""
+        return not self.markets or (market or "").lower() in self.markets
 
     def problem(self) -> str:
         """Why this mailbox cannot be used yet ("" when its settings are complete)."""
@@ -164,7 +170,9 @@ def mailboxes(settings: dict) -> list[MailboxConfig]:
             smtp_host=g("SMTP_HOST") or preset.get("smtp_host", ""), smtp_port=port,
             imap_host=g("IMAP_HOST") or preset.get("imap_host", ""),
             client_id=g("CLIENT_ID") or str(settings.get("OUTLOOK_CLIENT_ID") or "").strip(),
-            tenant=g("TENANT") or str(settings.get("OUTLOOK_TENANT") or "common").strip(), max_per_day=top))
+            tenant=g("TENANT") or str(settings.get("OUTLOOK_TENANT") or "common").strip(), max_per_day=top,
+            markets=tuple(dict.fromkeys(m.strip().lower() for m in g("MARKETS").replace(";", ",").split(",")
+                                        if m.strip()))))
     from dataclasses import replace
 
     first: dict[str, int] = {}

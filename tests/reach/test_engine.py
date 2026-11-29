@@ -343,3 +343,39 @@ def test_the_dashboard_tab_shows_everything_at_a_glance(tmp_path):
     assert rows["Businesses written to"]["Now"] == 3 and rows["Replies"]["Details"].startswith("interested 0; other 1")
     assert rows["Businesses in Leads US"]["Now"] == 8 and rows["Businesses in Leads US"]["Details"].endswith(": 5")
     assert "answer the businesses that replied (1" in rows["What to do now"]["Now"]
+
+
+def test_each_mailbox_writes_only_to_its_own_markets(tmp_path):
+    clock = Clock("2026-11-10 10:00", "America/Chicago")           # 16:00 in London: both offices open
+    india = FakeMailbox("sender1@gmail.com", clock=clock)
+    intl = FakeMailbox("sender2@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = (make_leads(4, prefix="AUS") + make_leads(4, prefix="LON", tz="Europe/London", market="gb", country="GB",
+                                                       city="London", legal="Ltd/LLP/PLC"))
+    boxes = [box(1, address=india.address, markets=("ie",)), box(2, address=intl.address, markets=("us", "gb"))]
+    code, summary = engine(store, clock, boxes, {india.address: india, intl.address: intl}, leads=leads,
+                           codes=("us", "gb")).run()
+    assert india.sent == []                                         # its market (ie) has no lead here
+    assert {a.split("@")[1][:3] for a in intl.to()} == {"aus", "lon"} and len(intl.sent) == 8
+
+
+def test_a_market_no_mailbox_is_set_up_for_gets_nothing_and_the_owner_is_told(tmp_path):
+    clock = Clock("2026-11-10 10:00", "America/Chicago")
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    code, summary = engine(store, clock, [box(1, markets=("in",))], {mb.address: mb}, leads=make_leads(3)).run()
+    assert mb.sent == []
+    assert any("no mailbox is set up for" in n and "(us)" in n for n in summary["notes"])
+
+
+def test_mailbox_markets_are_read_from_settings():
+    from clinicreach import settings as S
+
+    st = {"MAILBOX_1": "gmail", "MAILBOX_1_ADDRESS": "a@gmail.com", "MAILBOX_1_PASSWORD": "x" * 16,
+          "MAILBOX_1_MARKETS": " IN ", "MAILBOX_2": "gmail", "MAILBOX_2_ADDRESS": "b@gmail.com",
+          "MAILBOX_2_PASSWORD": "x" * 16, "MAILBOX_2_MARKETS": "us, GB;ca,us", "MAILBOX_3": "gmail",
+          "MAILBOX_3_ADDRESS": "c@gmail.com", "MAILBOX_3_PASSWORD": "x" * 16}
+    a, b, c = S.mailboxes(st)
+    assert a.markets == ("in",) and a.serves("in") and not a.serves("us")
+    assert b.markets == ("us", "gb", "ca") and b.serves("gb") and not b.serves("in")
+    assert c.markets == () and c.serves("in") and c.serves("au")    # no line: every market, as before

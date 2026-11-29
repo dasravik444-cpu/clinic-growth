@@ -127,6 +127,10 @@ class Engine:
             self.mailers[box.key] = open_mailbox(box)
         return self.mailers[box.key]
 
+    def _serves(self, addr: str, market: str) -> bool:
+        box = self._box(addr)
+        return box is None or box.serves(market)
+
     def _box(self, addr: str):
         return next((b for b in self.boxes if b.key == (addr or "").lower()), None)
 
@@ -272,6 +276,14 @@ class Engine:
                 self.code = max(self.code, 2) if self.live else self.code
             else:
                 self.usable.append(box)
+        for box in self.usable:
+            if box.markets and not set(box.markets) & set(self.markets):
+                self.notes.append(f"mailbox {box.index} ({box.address}) writes only to {', '.join(box.markets)}, "
+                                  f"which is not in MARKETS: it sends follow-ups and answers, no first e-mails")
+        for code, m in self.markets.items():
+            if self.usable and not any(b.serves(code) for b in self.usable):
+                self.notes.append(f"no mailbox is set up for {m.name} ({code}): add {code} to a MAILBOX_n_MARKETS "
+                                  f"line, or nothing is sent there")
 
     # ------------------------------------------------------------------ the owner's input from the Sheet
     def _sync_dnc(self, sheet: OutreachSheet) -> None:
@@ -554,6 +566,10 @@ class Engine:
             keys = business_keys(lead)
             if keys & used_business or blocked(*[p for p, _ in lead.phones], *lead.whatsapp):
                 continue
+            # only a mailbox set up for this lead's market writes to it (MAILBOX_n_MARKETS)
+            mine = [b for b in left if left[b] > 0 and self._serves(b, lead.market)]
+            if not mine:
+                continue
             guessed_ok = e["include_unverified"] and rule != "published_role"
             tried = False
             for addr in lead.emails + (lead.unverified_emails if guessed_ok else []):
@@ -570,7 +586,7 @@ class Engine:
                     used_emails.add(addr)
                     self.stats["skipped"] += 1
                     continue
-                box = max((b for b in left if left[b] > 0), key=lambda b: left[b])
+                box = max(mine, key=lambda b: left[b])
                 out.append(Item("new", 1, addr, lead, None, box))
                 left[box] -= 1
                 used_emails.add(addr)
@@ -755,7 +771,12 @@ class Engine:
             self.code = 2
             return
         for n, box in enumerate(self.usable):
-            item = items[n % len(items)]
+            fits = [i for i in items if i.box == box.key] or [i for i in items if box.serves(i.lead.market)]
+            if not fits:
+                self.notes.append(f"test: {box.address} has no business of its markets "
+                                  f"({', '.join(box.markets)}) to take the e-mail's words from")
+                continue
+            item = fits[0]
             item = Item(item.kind, item.step, item.email, item.lead, None, box.key)
             if problem := self._mailer(box).check():
                 self.notes.append(f"test: {problem}")
