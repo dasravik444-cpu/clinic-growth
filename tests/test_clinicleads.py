@@ -267,3 +267,23 @@ def test_the_doctor_table(tmp_path):
     wb = load_workbook(str(out))
     assert wb.sheetnames == ["Read me", "Clinics"] and wb["Clinics"]["C1"].value == "Doctor"
     assert any("Approx. age" == (c.value or "") for c in wb["Read me"]["A"])
+
+
+def test_the_doctor_table_abroad_names_the_country_s_register_and_offers_reviews_only_where_allowed(tmp_path):
+    from openpyxl import load_workbook
+
+    us, _ = PR.services("Dentistry", hospital=False, own_site=True, has_mail=True, country="US")
+    gb, _ = PR.services("Dentistry", hospital=False, own_site=True, has_mail=True, country="GB")
+    au, _ = PR.services("Dentistry", hospital=False, own_site=True, has_mail=True, country="AU")
+    india, _ = PR.services("Dentistry", hospital=False, own_site=True, has_mail=True)
+    assert "Google reviews (Google's rules)" in us and "Google reviews (Google's rules)" in gb
+    assert "Google reviews (Google's rules)" not in au and "Google reviews (Google's rules)" not in india
+    assert PR.degrees("Dr Jane Fictiona DDS, MBChB") == "DDS, MBChB"
+    assert PR.phone_type("+1 202 555 0100", "US") in ("Mobile or landline", "")
+    london = {"slug": "london", "city": "London", "country": "United Kingdom", "cc": "GB"}
+    rows = PR.rows_for([(london, [{**lead("Dr Jane Fictiona Dental Practice", "Dental clinic"), "Key": "k"}])])
+    assert rows[0]["Country"] == "United Kingdom"
+    out = tmp_path / "doctors-1-london.xlsx"
+    PR.write_xlsx(rows, str(out), "London")                          # register found from the Country column
+    text = " ".join(str(c.value) for row in load_workbook(out)["Read me"].iter_rows() for c in row if c.value)
+    assert "GMC" in text and "nmc.org.in" not in text and "only in the US and the UK" in text

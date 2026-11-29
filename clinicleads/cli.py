@@ -68,6 +68,10 @@ def main(argv=None) -> None:
     c.add_argument("roster")
     sh = sub.add_parser("shortlist")
     sh.add_argument("cities", nargs="*")
+    d = sub.add_parser("doctors", help="the doctor table, split into doctors-N-<city>.xlsx files")
+    d.add_argument("cities", nargs="+")
+    d.add_argument("--per-file", type=int, default=400, help="rows per file (small enough for the Sheets app)")
+    d.add_argument("--out", default=os.path.join(ROOT, "data", "doctors"))
     n = sub.add_parser("npi")
     n.add_argument("city")
     n.add_argument("state")
@@ -115,6 +119,26 @@ def main(argv=None) -> None:
         total = sl.summary(lists)[-1]
         print(f"{total['Clinics']} clinics ({total['With e-mail']} with e-mail), "
               f"{total['Hospital doctors with own clinic']} hospital doctors with their own clinic: {out}")
+    elif a.cmd == "doctors":
+        from . import profile as P
+        with open(os.path.join(ROOT, "config", "cities.csv"), newline="", encoding="utf-8") as fh:
+            known = {r["slug"]: r for r in csv.DictReader(fh)}
+        os.makedirs(a.out, exist_ok=True)
+        n = 0
+        for slug in a.cities:
+            src = os.path.join(ROOT, "data", f"leads-{slug}.csv")
+            if slug not in known or not os.path.exists(src):
+                print(f"{slug}: no export (data/leads-{slug}.csv) - skipped")
+                continue
+            rows = P.rows_for([(known[slug], cm.read_csv(src))])
+            for i in range(0, len(rows), a.per_file):
+                n += 1
+                part = rows[i:i + a.per_file]
+                name = f"doctors-{n}-{slug}" + (f"-part{i // a.per_file + 1}" if len(rows) > a.per_file else "")
+                path = os.path.join(a.out, name + ".xlsx")
+                P.write_xlsx(part, path, f"{known[slug]['city']}, {known[slug]['country']}: clinics and doctors",
+                             known[slug]["cc"])
+                print(f"{path}: {len(part)} clinics ({sum(1 for r in part if r['E-mail'])} with e-mail)")
     elif a.cmd == "npi":
         rows = npi.collect(a.city, a.state)
         out = os.path.join(ROOT, "data", f"npi-{a.city.lower().replace(' ', '-')}.csv")

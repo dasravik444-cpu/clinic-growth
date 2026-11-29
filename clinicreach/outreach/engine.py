@@ -158,7 +158,8 @@ class Engine:
         """Is it office hours at this business right now?"""
         e = self.o["email"]
         local = datetime.fromtimestamp(self.now() if ts is None else ts, get_tz(lead.tz or e["day_tz"]))
-        if DAY_NAMES[local.weekday()] not in e["days"] or local.date().isoformat() in [str(d) for d in e["skip_dates"]]:
+        off = [str(d) for d in e["skip_dates"]] + [str(d) for d in (e.get("holidays") or {}).get(lead.country, [])]
+        if DAY_NAMES[local.weekday()] not in e["days"] or local.date().isoformat() in off:
             return False
         return minutes(e["window_start"]) <= local.hour * 60 + local.minute < minutes(e["window_end"])
 

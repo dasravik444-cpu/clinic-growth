@@ -32,6 +32,7 @@ DEFAULTS: dict = {
         # The business's own office hours, in its own time zone.
         "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
+        "holidays": {},                   # {"US": ["2026-11-26"], ...}: only that country's clinics get nothing
         "day_tz": "America/New_York",     # the "day" of the daily limits (config/outreach.toml sets India's)
         "min_gap_seconds": 45, "max_gap_seconds": 240,   # between two e-mails of the same mailbox
         "run_budget_minutes": 50, "max_per_run": 70,

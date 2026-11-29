@@ -18,7 +18,7 @@ RESEARCH_COLUMNS = ["Degrees (researched)", "Qualified (year, as published)", "A
                     "Registration no. (as published)", "Research notes", "Research sources", "Researched on"]
 COLUMNS = ["Priority", "Lead ID", "Doctor", "Clinic / listing", "Speciality", "Degrees (as listed)",
            "Degrees (researched)", "Qualified (year, as published)", "Approx. age", "Experience (as published)",
-           "Hospitals (researched)", "Also listed at hospital", "City", "Area", "Address", "Phone", "Phone type",
+           "Hospitals (researched)", "Also listed at hospital", "City", "Country", "Area", "Address", "Phone", "Phone type",
            "WhatsApp", "E-mail", "Website", "Facebook", "Instagram", "Services that fit (our suggestion)", "Why these",
            "Extra", "Research: same doctor?", "Registration no. (as published)", "Research notes", "Research sources",
            "Researched on", "Google Maps", "Where the contacts came from", "Key"]
@@ -54,6 +54,52 @@ READ_ME = [
                "the robot's e-mails to that clinic."),
 ]
 
+# Where to check a doctor by hand, per country (cities.csv cc). The register is the source of truth, not us.
+REGISTERS = {
+    "IN": "the National Medical Commission's Indian Medical Register (nmc.org.in) or the state dental council",
+    "US": "the NPI Registry (npiregistry.cms.hhs.gov) and the state medical or dental board's licence lookup",
+    "GB": "the GMC's medical register (gmc-uk.org) or, for dentists, the GDC register (gdc-uk.org)",
+    "IE": "the Medical Council's register (medicalcouncil.ie) or the Dental Council's (dentalcouncil.ie)",
+    "CA": "the College of Physicians and Surgeons of Ontario (cpso.on.ca), or the Collège des médecins du Québec "
+          "for Gatineau; dentists: the Royal College of Dental Surgeons of Ontario",
+    "AU": "the Ahpra register of practitioners (ahpra.gov.au)",
+    "NZ": "the Medical Council of New Zealand register (mcnz.org.nz) or the Dental Council's (dcnz.org.nz)",
+    "AE": "the Abu Dhabi Department of Health's professional search (doh.gov.ae)",
+    "SG": "the Singapore Medical Council's register (SPRS, prs.moh.gov.sg) or the Singapore Dental Council's",
+}
+# Google reviews are offered only where the regulator allows them (docs/STRATEGY.md, REVIEW_COUNTRIES).
+REVIEW_COUNTRIES = {"US", "GB"}
+
+
+def read_me(cc: str = "IN") -> list[tuple[str, str]]:
+    """The "Read me" sheet, with the register of this country."""
+    cc = (cc or "IN").upper()
+    if cc == "IN":
+        return READ_ME
+    reg = REGISTERS.get(cc, "the country's medical register")
+    out = []
+    for k, v in READ_ME:
+        if k == "Degrees (as listed)":
+            v = ("Only when the clinic wrote them into its own name (\"Dr X, MD, FACS\"). Few do. To check a doctor's "
+                 f"degrees and licence, search their name on {reg}, by hand.")
+        elif k == "Approx. age":
+            v = ("Blank unless a page publishes the age or year of birth. The year the doctor qualified (Qualified "
+                 "column, or the register) is the nearest real fact.")
+        elif k == "Registration no.":
+            v = f"As the page published it. Check it on {reg} before relying on it."
+        elif k == "Also listed at hospital":
+            v = ("The doctor's name also appears on a hospital's own website. A name match, not a confirmation: two "
+                 "doctors can share a name.")
+        elif k == "Services that fit":
+            v += (" Google reviews are suggested only in the US and the UK, and only within Google's rules: every "
+                  "patient asked, never only the happy ones, no reward of any kind." if cc in REVIEW_COUNTRIES else
+                  " No Google reviews here: the rules of this country do not allow us to offer them.")
+        out.append((k, v))
+    out.append(("Time zone", "E-mails go out in the clinic's own office hours (its city's time zone). Call it in its "
+                             "hours too: the City column says where it is."))
+    return out
+
+
 # (words in the listing, the speciality shown). The first that matches wins, so narrower names come first.
 SPECIALITIES = [
     (("orthodont", "braces", "aligner"), "Orthodontics"),
@@ -87,7 +133,7 @@ CATEGORY_SPECIALITY = {"Dental clinic": "Dentistry", "Skin / Hair / Cosmetic cli
                        "Eye clinic": "Ophthalmology", "Fertility / Women's clinic": "Obstetrics & gynaecology",
                        "Orthopaedic / Physiotherapy clinic": "Orthopaedics", "Doctor's clinic": "",
                        "Clinic / Polyclinic": "General medicine"}
-DEGREES = re.compile(r"\b(MBBS|M\.B\.B\.S|BDS|MDS|MD|M\.D|MS|M\.S|DNB|DM|MCh|M\.Ch|FRCS|MRCP|MRCOG|DGO|DCH|DDVL|DVD|"
+DEGREES = re.compile(r"\b(MBChB|MBBS|DDS|DMD|MRCGP|FRACP|FRACS|FRCSC|FRCPC|MFDS|M\.B\.B\.S|BDS|MDS|MD|M\.D|MS|M\.S|DNB|DM|MCh|M\.Ch|FRCS|MRCP|MRCOG|DGO|DCH|DDVL|DVD|"
                      r"DLO|DOMS|DO|BPT|MPT|BAMS|BHMS|BUMS|FCPS|FICS|FACS|FIAGES|PhD|MPH|FRCP|FRCOG|DPM)\b\.?")
 
 SERVICES = {
@@ -97,6 +143,7 @@ SERVICES = {
     "rebook": "Missed visits rebooked",
     "postvisit": "Post-visit check",
     "feedback": "Private patient feedback",
+    "reviews": "Google reviews (Google's rules)",
     "sheet": "Morning sheet",
     "website": "Website",
 }
@@ -139,7 +186,7 @@ def degrees(name: str) -> str:
     return ", ".join(found)
 
 
-def phone_type(phone: str) -> str:
+def phone_type(phone: str, region: str = "IN") -> str:
     line = (phone or "").split("\n")[0].strip()
     first, _, label = line.partition("(")
     first, label = first.strip(), label.rstrip(")").strip().lower()
@@ -154,7 +201,7 @@ def phone_type(phone: str) -> str:
     try:
         import phonenumbers
 
-        n = phonenumbers.parse(first, "IN")
+        n = phonenumbers.parse(first, (region or "IN").upper())
         t = phonenumbers.number_type(n)
     except Exception:  # noqa: BLE001 - an odd number is still shown, just without a type
         return ""
@@ -169,7 +216,7 @@ def phone_type(phone: str) -> str:
     return ""
 
 
-def services(spec: str, *, hospital: bool, own_site: bool, has_mail: bool) -> tuple[list[str], str]:
+def services(spec: str, *, hospital: bool, own_site: bool, has_mail: bool, country: str = "IN") -> tuple[list[str], str]:
     """Our suggestion of which services fit this clinic, and why, in a sentence for the call."""
     pick = ["receptionist", "reminders"]
     why = []
@@ -191,6 +238,8 @@ def services(spec: str, *, hospital: bool, own_site: bool, has_mail: bool) -> tu
         pick.append("website")
         why.append("no website of its own")
     pick.append("feedback")
+    if (country or "").upper() in REVIEW_COUNTRIES:
+        pick.append("reviews")
     return [SERVICES[p] for p in pick], "; ".join(why).capitalize() + "."
 
 
@@ -214,7 +263,8 @@ def rows_for(exports: list[tuple[dict, list[dict]]]) -> list[dict]:
             spec = speciality(name, r.get("Category", ""))
             if hit and hit.get("Hospital Specialty") and not spec:
                 spec = CATEGORY_SPECIALITY.get(hit["Hospital Specialty"], "")
-            fits, why = services(spec, hospital=bool(hit), own_site=own, has_mail=has_mail)
+            cc = (city.get("cc") or "IN").upper()
+            fits, why = services(spec, hospital=bool(hit), own_site=own, has_mail=has_mail, country=cc)
             if hit and hit["Match"] == "strong":
                 priority = "High"
             elif has_mail and r["Score"] >= 85:
@@ -234,7 +284,7 @@ def rows_for(exports: list[tuple[dict, list[dict]]]) -> list[dict]:
                 "Speciality": spec or "Not stated", "Degrees (as listed)": degrees(name),
                 "Also listed at hospital": hit["Listed on"] if hit else "", "City": city["city"],
                 "Area": r.get("Area", ""), "Address": r.get("Address", ""), "Phone": r.get("Phones", ""),
-                "Phone type": phone_type(r.get("Phones", "")), "WhatsApp": r.get("WhatsApp", ""),
+                "Phone type": phone_type(r.get("Phones", ""), cc), "Country": city.get("country", ""), "WhatsApp": r.get("WhatsApp", ""),
                 "E-mail": r.get("Emails", ""), "Website": r.get("Website", "") if own else "",
                 "Facebook": r.get("Facebook", ""), "Instagram": r.get("Instagram", ""),
                 "Services that fit (our suggestion)": ", ".join(fits), "Why these": why, "Extra": "; ".join(extra),
@@ -245,7 +295,11 @@ def rows_for(exports: list[tuple[dict, list[dict]]]) -> list[dict]:
     return out
 
 
-def write_xlsx(rows: list[dict], path: str, title: str) -> int:
+COUNTRY_CC = {"India": "IN", "United States": "US", "United Kingdom": "GB", "Ireland": "IE", "Canada": "CA",
+              "Australia": "AU", "New Zealand": "NZ", "United Arab Emirates": "AE", "Singapore": "SG"}
+
+
+def write_xlsx(rows: list[dict], path: str, title: str, cc: str = "") -> int:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -255,7 +309,10 @@ def write_xlsx(rows: list[dict], path: str, title: str) -> int:
     info.append([title])
     info["A1"].font = Font(bold=True, size=13)
     info.append([])
-    for k, v in READ_ME:
+    if not cc:                  # a table read back (cg research): its Country column says which register
+        found = {COUNTRY_CC.get(str(r.get("Country") or ""), "") for r in rows} - {""}
+        cc = found.pop() if len(found) == 1 else "IN"
+    for k, v in read_me(cc):
         info.append([k, v])
     info.column_dimensions["A"].width = 24
     info.column_dimensions["B"].width = 110
@@ -274,7 +331,7 @@ def write_xlsx(rows: list[dict], path: str, title: str) -> int:
               "Degrees (as listed)": 14, "Degrees (researched)": 36, "Qualified (year, as published)": 22,
               "Approx. age": 10, "Experience (as published)": 24, "Hospitals (researched)": 40,
               "Research: same doctor?": 28, "Registration no. (as published)": 22, "Research notes": 40,
-              "Research sources": 50, "Researched on": 12, "Also listed at hospital": 22, "City": 12, "Area": 16, "Address": 34,
+              "Research sources": 50, "Researched on": 12, "Also listed at hospital": 22, "City": 12, "Country": 14, "Area": 16, "Address": 34,
               "Phone": 18, "Phone type": 22, "WhatsApp": 14, "E-mail": 28, "Website": 28, "Facebook": 22,
               "Instagram": 18, "Services that fit (our suggestion)": 46, "Why these": 60, "Extra": 40,
               "Google Maps": 20, "Where the contacts came from": 30, "Key": 14}

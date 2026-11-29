@@ -379,3 +379,14 @@ def test_mailbox_markets_are_read_from_settings():
     assert a.markets == ("in",) and a.serves("in") and not a.serves("us")
     assert b.markets == ("us", "gb", "ca") and b.serves("gb") and not b.serves("in")
     assert c.markets == () and c.serves("in") and c.serves("au")    # no line: every market, as before
+
+
+def test_a_public_holiday_stops_only_that_country_s_e_mails(tmp_path):
+    clock = Clock("2026-11-26 10:00", "America/Chicago")           # Thanksgiving in the US, a working day in London
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config(email={**outreach_config()["email"], "holidays": {"US": ["2026-11-26"]}})
+    leads = make_leads(3) + make_leads(3, prefix="LON", tz="Europe/London", market="gb", country="GB",
+                                       city="London", legal="Ltd/LLP/PLC")
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, codes=("us", "gb")).run()
+    assert mb.sent and {a.split("@")[1][:3] for a in mb.to()} == {"lon"}
