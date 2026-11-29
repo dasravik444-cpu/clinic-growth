@@ -138,7 +138,7 @@ main() {
   if [ -n "$rootfs" ] && [ -f "$rootfs$DIR/android/cg.sh" ]; then
     printf '#!%s/bin/bash\nexec bash "%s" "$@"\n' "$PREFIX" "$rootfs$DIR/android/cg.sh" > "$PREFIX/bin/.$CMD.new"
     chmod +x "$PREFIX/bin/.$CMD.new"
-    mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/cg"
+    mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/$CMD"
   else
     echo "(The $CMD command could not be set up: Ubuntu's folder was not found. Paste the setup line again.)"
     exit 1

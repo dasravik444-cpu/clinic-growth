@@ -404,3 +404,21 @@ def test_a_public_holiday_stops_only_that_country_s_e_mails(tmp_path):
                                        city="London", legal="Ltd/LLP/PLC")
     engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, codes=("us", "gb")).run()
     assert mb.sent and {a.split("@")[1][:3] for a in mb.to()} == {"lon"}
+
+
+def test_a_mailbox_of_the_other_robot_is_left_alone(tmp_path):
+    """Two robots on one tablet: the India robot never reads or answers from the world robot's Gmail, and back."""
+    client, session = sheet({"Leads US": [lead_row(i) for i in range(1, 4)]})
+    clock = Clock("2026-11-10 10:00")
+    india = FakeMailbox("india@gmail.com", clock=clock)
+    world = FakeMailbox("world@gmail.com", clock=clock)
+    india.inbox.append(InboxEvent("reply", "someone@clinic.in", "positive", "Yes, tell me more."))
+    o = outreach_config()
+    o["robot"] = "intl"                                  # the world robot, working the US
+    boxes = [box(1, address=india.address, markets=("in",)), box(2, address=world.address, markets=("us",))]
+    store = Store(str(tmp_path / "o.sqlite"))
+    code, summary = engine(store, clock, boxes, {india.address: india, world.address: world}, client=client, o=o).run()
+    assert india.sent == [] and summary["positive"] == 0             # not one e-mail from or about the India Gmail
+    assert len(india.inbox) == 1                                     # its inbox was not read either
+    assert world.sent and all(str(m["From"]).endswith("world@gmail.com>") for _, m in world.sent)
+    assert any("the India robot's countries: this robot leaves it alone" in n for n in summary["notes"])

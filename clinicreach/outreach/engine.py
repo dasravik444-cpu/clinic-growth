@@ -293,6 +293,18 @@ class Engine:
                 self.code = max(self.code, 2) if self.live else self.code
             else:
                 self.usable.append(box)
+        # Two robots share one tablet: a mailbox set up only for the other robot's countries is the other robot's.
+        # This one never logs into it, reads its inbox or answers from it (two robots would answer one reply twice).
+        robot = self.o.get("robot")
+        if robot:
+            def other_robots(box) -> bool:
+                return bool(box.markets) and all((m == "in") != (robot == "india") for m in box.markets)
+            for box in [b for b in self.usable if other_robots(b)]:
+                self.usable.remove(box)
+                self.boxes = [b for b in self.boxes if b is not box]
+                self.notes.append(f"mailbox {box.index} ({box.address}) is set up for {', '.join(box.markets)}, the "
+                                  f"{'world' if robot == 'india' else 'India'} robot's countries: this robot leaves it "
+                                  f"alone. Take it out of these settings.")
         for box in self.usable:
             if box.markets and not set(box.markets) & set(self.markets):
                 self.notes.append(f"mailbox {box.index} ({box.address}) writes only to {', '.join(box.markets)}, "

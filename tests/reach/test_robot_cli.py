@@ -196,3 +196,9 @@ def test_cg_set_writes_one_setting_in_place(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "settings.txt").read_text() == "SENDER_NAME=Ravi\n# Optional\nNOTIFY_EMAIL=owner@example.org\nLIVE=yes\n"
     assert "sent on to this address" in capsys.readouterr().out
     assert cli.cmd_set(argparse.Namespace(key="MAILBOX_1_PASSWORD", value=["x"])) == 2      # secrets: only in the editor
+
+
+def test_installing_the_world_robot_never_replaces_the_cg_command():
+    """setup.sh intl makes cgw; the India robot's cg must keep pointing at the India robot (29 Nov 2026 bug)."""
+    text = (ROOT / "android" / "setup.sh").read_text()
+    assert '"$PREFIX/bin/cg"' not in text and 'mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/$CMD"' in text

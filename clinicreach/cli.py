@@ -220,6 +220,13 @@ def cmd_check(_a) -> int:
         except Exception as exc:  # noqa: BLE001
             line(False, f"Google Sheet: {str(exc)[:300]}")
     boxes = S.mailboxes(settings)
+    robot = o.get("robot", "india")
+    theirs = [b for b in boxes if b.markets and all((m == "in") != (robot == "india") for m in b.markets)]
+    for b in theirs:
+        line(False, f"mailbox {b.index} {b.address} is for {', '.join(b.markets)}: that is the "
+             f"{'world robot (cgw)' if robot == 'india' else 'India robot (cg)'}'s mailbox. Empty its MAILBOX_{b.index} "
+             f"lines here ({'cg' if robot == 'india' else 'cgw'} settings); this robot does not use it", warn=True)
+    boxes = [b for b in boxes if b not in theirs]
     line(bool(boxes), f"{len(boxes)} mailbox(es) in the settings" if boxes else "no mailbox in the settings (MAILBOX_1=gmail ...)")
     for box in boxes:
         problem = box.problem() or open_mailbox(box).check()
