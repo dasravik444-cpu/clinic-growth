@@ -1,0 +1,13 @@
+# Miami (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-miami"
+timezone = "America/New_York"
+lead_id_prefix = "MIA"
+
+[area]
+name = "Miami"
+aliases = ["Miami Beach", "Coral Gables", "Hialeah", "Doral"]
+center = [25.7617, -80.1918]
+radius_km = 20

@@ -52,6 +52,13 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   Clients", in this same repository; this session works India. The international clients are worked by the world
   robot (`cgw`), the Indian ones by `cg`. Within one robot, `MAILBOX_n_MARKETS` can still limit a mailbox to some
   markets (empty = every market of that robot); follow-ups come from the mailbox that wrote first.
+- The world robot (`cgw`, owner 30 Nov 2026): sells ad campaigns too, so outside India it also searches med spas,
+  therapy, chiropractic/acupuncture/massage, optometry/hearing, podiatry and urgent care
+  (`config/shared/categories-intl.toml`, own wording in `templates.GROUPS`); 16 US and 8 UK cities; lead search twice a
+  day while no office of its countries is open (`robot.INTL_TIMES`); three e-mails on three days in a row
+  (`follow_up_days_intl = [1, 2]`), the first follow-up offering the ads. It writes a sign of life to the Sheet's
+  "Robot Health" tab every 10 minutes (`clinicreach/health.py`); `scripts/robot_watchdog.gs`, pasted once into the
+  Sheet, e-mails the owner after 45 silent minutes (docs/WATCHDOG.md). None of this changes the India robot.
 - First e-mails carry the overview PDF when ATTACH_PDF=yes in that robot's settings.txt (owner, 29 Nov 2026: "You
   need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
   the texts then say it is attached and ask for a call (`cta_attached`). Default no.

@@ -57,7 +57,7 @@ def test_cities_are_searched_market_by_market_and_one_under_way_is_finished_firs
     monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
     order = cli.city_order(["in", "gb", "us"])
     assert order[:4] == [("in", "kolkata"), ("gb", "london"), ("us", "washington-dc"), ("in", "new-delhi")]
-    assert len(order) == 19 + 1 + 1
+    assert len(order) == 19 + 8 + 16                                    # India, UK, US cities
     assert cli.next_cities(["in", "gb"], 2) == [("in", "kolkata"), ("gb", "london")]
     (tmp_path / "in-kolkata.sqlite").write_bytes(b"")                  # searched before (and nothing open)
     assert cli.next_cities(["in", "gb"], 1) == [("gb", "london")]
@@ -220,3 +220,47 @@ def test_installing_the_world_robot_never_replaces_the_cg_command():
     """setup.sh intl makes cgw; the India robot's cg must keep pointing at the India robot (29 Nov 2026 bug)."""
     text = (ROOT / "android" / "setup.sh").read_text()
     assert '"$PREFIX/bin/cg"' not in text and 'mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/$CMD"' in text
+
+
+# ---- the world robot: three e-mails in three days, two lead searches a day, a sign of life in the Sheet ----------
+def test_the_world_robot_writes_three_days_in_a_row_and_india_keeps_its_own_rhythm():
+    intl = C.load(ROOT / "config" / "outreach.toml", settings={"ROBOT": "intl", "MARKETS": "us,gb"})
+    india = C.load(ROOT / "config" / "outreach.toml", settings={"ROBOT": "india", "MARKETS": "in"})
+    assert intl["email"]["follow_up_days"] == [1, 2]
+    assert india["email"]["follow_up_days"] == [3, 7]
+
+
+def test_the_world_robot_searches_twice_a_day_while_no_office_of_its_countries_is_open():
+    leads, hunt = robot.JOBS["leads"], robot.JOBS["hunt"]
+    assert robot.job_times(leads, {"ROBOT": "intl"}) == ("07:15", "11:00")
+    assert robot.job_times(hunt, {"ROBOT": "intl"}) == ("13:20",)
+    assert robot.job_times(leads, {"ROBOT": "india"}) == leads.times              # India unchanged
+    assert robot.job_times(leads, {"ROBOT": "intl", "ROBOT_LEADS_TIME": "06:00, 12:00"}) == ("06:00", "12:00")
+    day = robot.slots(leads, {"ROBOT": "intl"}, ts("2026-12-01 09:00"))
+    assert sum(1 for s in day if ts("2026-12-01 00:00") <= s < ts("2026-12-02 00:00")) == 2
+
+
+def test_the_robot_s_sign_of_life_goes_into_one_row_per_robot():
+    from helpers import FakeSheetsSession
+    from leadgen.sheets import SheetsClient
+
+    from clinicreach import health
+
+    session = FakeSheetsSession()
+    client = SheetsClient("sheet-id", session=session)
+    st = {"current": "emails", "jobs": {"emails": {"finished": ts("2026-12-01 21:00"), "result": "ok"}}}
+    assert health.report(st, {"ROBOT": "intl", "WR_SHEET_ID": "x"}, now=ts("2026-12-01 21:05"), client=client)
+    assert health.report(st, {"ROBOT": "intl", "WR_SHEET_ID": "x"}, now=ts("2026-12-01 21:15"), client=client)
+    assert health.report(st, {"ROBOT": "india", "ROBOT_HEALTH": "yes", "WR_SHEET_ID": "x"}, now=ts("2026-12-01 21:16"),
+                         client=client)
+    rows = session.tabs["Robot Health"]["rows"]
+    assert rows[0] == health.HEADERS and [r[0] for r in rows[1:]] == ["World (cgw)", "India (cg)"]
+    assert int(rows[1][2]) == int(ts("2026-12-01 21:15")) and rows[1][4] == "emails" and "ok" in rows[1][5]
+    # the India robot writes no row unless its owner switches it on there
+    assert not health.report(st, {"ROBOT": "india", "WR_SHEET_ID": "x"}, client=client)
+
+
+def test_the_watchdog_script_warns_on_silence_and_leaves_a_robot_switched_off_by_hand_alone():
+    text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
+    assert "everyMinutes(15)" in text and "SILENT_MINUTES = 45" in text and "'off:'" in text
+    assert "Robot Health" in text and "@gmail.com';" in text and "your.address@gmail.com" in text   # no real address

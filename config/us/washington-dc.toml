@@ -1,5 +1,5 @@
 # Washington (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
-include = ["../shared/categories.toml", "_base.toml"]
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
 
 [campaign]
 id = "us-washington-dc"

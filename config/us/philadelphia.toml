@@ -1,0 +1,13 @@
+# Philadelphia (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-philadelphia"
+timezone = "America/New_York"
+lead_id_prefix = "PHL"
+
+[area]
+name = "Philadelphia"
+aliases = ["Camden", "Cherry Hill", "Upper Darby"]
+center = [39.9526, -75.1652]
+radius_km = 20

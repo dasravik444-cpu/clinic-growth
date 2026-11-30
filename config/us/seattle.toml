@@ -1,0 +1,13 @@
+# Seattle (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-seattle"
+timezone = "America/Los_Angeles"
+lead_id_prefix = "SEA"
+
+[area]
+name = "Seattle"
+aliases = ["Bellevue", "Redmond", "Renton"]
+center = [47.6062, -122.3321]
+radius_km = 20

@@ -441,3 +441,23 @@ def test_with_the_pdf_attached_every_text_still_passes_the_check():
         o = C.load(settings={"MARKETS": "in", "ATTACH_PDF": attach, "SENDER_NAME": "Ravi", "SENDER_BUSINESS": "Aurenflow",
                              "SENDER_PHONE": "+91 00000 00000", "POSTAL_ADDRESS": "Kolkata, India"})
         assert cli.text_problems(o, C.load_markets(o["markets"])) == [], attach
+
+
+def test_the_world_robot_s_new_practices_get_their_own_words_and_the_ads_offer():
+    from clinicreach.outreach import config as C
+    from clinicreach.outreach import templates as T
+    from clinicreach.outreach.leads import Lead
+
+    o = C.load(settings={"ROBOT": "intl", "MARKETS": "us", "SENDER_NAME": "Asha", "SENDER_BUSINESS": "B",
+                         "POSTAL_ADDRESS": "1 Road, Town"})
+    for key, group, word in (("aesthetic_wellness", "wellness", "med spas"), ("mental_health", "therapy", "counselling"),
+                             ("holistic", "holistic", "acupuncture"), ("vision_hearing", "hearing", "hearing practices")):
+        assert T.category_group(key) == group
+        lead = Lead(key=f"k-{key}", lead_id="NYC-1", business="Bright Practice", category_key=key, category_label="x",
+                    emails=["a@b.com"], market="us", country="US", city="New York")
+        subject, body = T.first_email(lead, o)
+        assert word in body.lower() and not lint(subject, body, footer=T.context(lead, o)["footer"])
+        assert "Google, Facebook, Instagram and WhatsApp ads" in T.follow_up(lead, o, 1)
+    india = Lead(key="k-in", lead_id="CCU-1", business="Smile Dental", category_key="dental", category_label="x",
+                 emails=["a@b.in"], market="in", country="IN", city="Kolkata")
+    assert "WhatsApp ads" not in T.follow_up(india, o, 1) and "new website, we build that too" in T.follow_up(india, o, 1)

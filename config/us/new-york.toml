@@ -1,0 +1,13 @@
+# New York (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-new-york"
+timezone = "America/New_York"
+lead_id_prefix = "NYC"
+
+[area]
+name = "New York"
+aliases = ["NYC", "Manhattan", "Brooklyn", "Queens", "Bronx", "Jersey City"]
+center = [40.7128, -74.0060]
+radius_km = 18

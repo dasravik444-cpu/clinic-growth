@@ -881,7 +881,8 @@ def print_sheet(s: dict) -> None:
 
 # ---------------------------------------------------------------------------------------------------- brochure
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
-            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF")
+            "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF",
+            "HEALTHCHECK_URL", "ROBOT_HEALTH")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:

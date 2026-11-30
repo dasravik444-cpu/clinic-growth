@@ -68,11 +68,7 @@ mode = "open-data"       # Overture Maps + OpenStreetMap + the practices' own we
 min_confidence = 0.5
 refresh_days = 30
 # Members of the health categories that are not practices we sell to.
-exclude_codes = ["optometry", "eyewear_store", "nursing", "audiology", "home_health_care", "medical_transportation",
-                 "blood_and_plasma_donation_center", "health_insurance_office", "ambulance_or_ems_service",
-                 "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center", "public_health_clinic",
-                 "diagnostic_imaging", "laboratory_testing", "radiology", "pharmacy", "veterinarian", "hospice",
-                 "prosthetics", "counseling", "naturopathic_medicine"]
+exclude_codes = [{exclude_codes}]
 
 [enrich]
 website = true
@@ -97,8 +93,38 @@ safety_margin_minutes = 6
 use_curl_cffi = false
 """
 
+EXCLUDE = ["optometry", "eyewear_store", "nursing", "audiology", "home_health_care", "medical_transportation",
+           "blood_and_plasma_donation_center", "health_insurance_office", "ambulance_or_ems_service",
+           "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center", "public_health_clinic",
+           "diagnostic_imaging", "laboratory_testing", "radiology", "pharmacy", "veterinarian", "hospice",
+           "prosthetics", "counseling", "naturopathic_medicine"]
+# Outside India the world robot also sells ad campaigns, so optometry, hearing and therapy practices are leads there
+# (config/shared/categories-intl.toml).
+EXCLUDE_INTL = [c for c in EXCLUDE if c not in ("optometry", "audiology", "counseling", "naturopathic_medicine")]
+
+
+EXCLUDE_TEXT = '''"optometry", "eyewear_store", "nursing", "audiology", "home_health_care", "medical_transportation",
+                 "blood_and_plasma_donation_center", "health_insurance_office", "ambulance_or_ems_service",
+                 "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center", "public_health_clinic",
+                 "diagnostic_imaging", "laboratory_testing", "radiology", "pharmacy", "veterinarian", "hospice",
+                 "prosthetics", "counseling", "naturopathic_medicine"'''
+
+
+def code_list(codes: list[str]) -> str:
+    if codes == EXCLUDE:
+        return EXCLUDE_TEXT          # India's file stays exactly as it was
+    out, line = [], []
+    for c in codes:
+        line.append(f'"{c}"')
+        if len(", ".join(line)) > 95:
+            out.append(", ".join(line[:-1]))
+            line = line[-1:]
+    out.append(", ".join(line))
+    return (",\n" + " " * 17).join(out)
+
+
 CITY = """# {city} ({country}). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
-include = ["../shared/categories.toml", "_base.toml"]
+include = [{includes}]
 
 [campaign]
 id = "{code}-{slug}"
@@ -125,10 +151,14 @@ def main() -> None:
         out = ROOT / "config" / code
         out.mkdir(parents=True, exist_ok=True)
         if code not in done:
-            (out / "_base.toml").write_text(BASE.format(country=r["country"], code=code, cc=cc,
-                                                         region="uk" if cc == "GB" else code), encoding="utf-8")
+            (out / "_base.toml").write_text(BASE.format(
+                country=r["country"], code=code, cc=cc, region="uk" if cc == "GB" else code,
+                exclude_codes=code_list(EXCLUDE if cc == "IN" else EXCLUDE_INTL)), encoding="utf-8")
         aliases = ", ".join(f'"{a.strip()}"' for a in r["aliases"].split("|") if a.strip())
-        (out / f"{r['slug']}.toml").write_text(CITY.format(code=code, **{**r, "aliases": aliases}), encoding="utf-8")
+        includes = '"../shared/categories.toml", "_base.toml"' if cc == "IN" else \
+            '"../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"'
+        (out / f"{r['slug']}.toml").write_text(CITY.format(code=code, includes=includes, **{**r, "aliases": aliases}),
+                                               encoding="utf-8")
         done[code] = done.get(code, 0) + 1
     for code, n in done.items():
         order = [r["slug"] for r in rows if r["cc"].lower() == code]

@@ -68,9 +68,19 @@ def tz_of(settings: dict):
     return get_tz(str(settings.get("ROBOT_TZ") or "Asia/Kolkata"))
 
 
+# The world robot (cgw) searches while no clinic of its countries is open (times in India time, ROBOT_TZ): US offices
+# close by 07:00 India time, UK ones open at 15:00. Two searches a day, then the e-mail hunt (owner, 30 Nov 2026:
+# "make sure we get more leads").
+INTL_TIMES = {"leads": ("07:15", "11:00"), "hunt": ("13:20",)}
+
+
 def job_times(job: Job, settings: dict) -> tuple[str, ...]:
     own = str(settings.get(f"ROBOT_{job.name.upper()}_TIME") or "").strip()
-    return (own,) if own and job.times[0][:6] != "hourly" else job.times
+    if own and job.times[0][:6] != "hourly":
+        return tuple(t.strip() for t in own.split(",") if t.strip())
+    if job.name in INTL_TIMES and S.robot(settings) == "intl":
+        return INTL_TIMES[job.name]
+    return job.times
 
 
 def slots(job: Job, settings: dict, now: float) -> list[float]:
@@ -161,6 +171,37 @@ def beat(st: dict) -> None:
     st["heartbeat"] = int(time.time())
     st["pid"] = os.getpid()
     save_status(st)
+    health_beat(st)
+
+
+_health_thread = None
+
+
+def health_beat(st: dict, *, note: str = "", wait: bool = False) -> None:
+    """Every 10 minutes a sign of life in the Google Sheet (clinicreach/health.py), in the background so a slow
+    network never holds up the robot. A watchdog script in the Sheet e-mails the owner when these stop."""
+    import threading
+
+    from . import health
+
+    global _health_thread
+    now = time.time()
+    if not note and (now - float(st.get("health_at") or 0) < health.HEALTH_EVERY or
+                     (_health_thread is not None and _health_thread.is_alive())):
+        return
+    st["health_at"] = now
+    snapshot = {**st, "jobs": dict(st.get("jobs") or {})}
+
+    def work():
+        try:
+            health.report(snapshot, S.load(), now=now, log=log, note=note)
+        except Exception as exc:  # noqa: BLE001
+            log(f"health: {type(exc).__name__}")
+
+    _health_thread = threading.Thread(target=work, daemon=True)
+    _health_thread.start()
+    if wait:
+        _health_thread.join(timeout=90)
 
 
 def log_path(now: float | None = None) -> Path:
@@ -362,6 +403,7 @@ def serve() -> int:
         if not due:
             time.sleep(20)
     log("robot stopped (cg off)")
+    health_beat(st, note="off: switched off by hand (cg off / cgw off)", wait=True)
     st["heartbeat"] = 0
     save_status(st)
     return 0

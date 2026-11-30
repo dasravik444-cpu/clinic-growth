@@ -44,6 +44,15 @@ STATUS="$HOST_DIR/data/robot-status.json"
 WAIT=${WR_WAIT_SECONDS:-60}
 
 inside() { proot-distro login "$NAME" -- bash "$DIR/android/inside.sh" "$@"; }
+
+# A notification on the tablet (Termux:API app + pkg install termux-api) when the world robot stops or keeps
+# failing. The India robot stays as it was. When Termux itself is gone, the watchdog in the Google Sheet e-mails you
+# instead (docs/WATCHDOG.md).
+notify() {
+  [ "$ROBOT" = intl ] || return 0
+  command -v termux-notification >/dev/null 2>&1 || return 0
+  timeout 20 termux-notification --id "$BOOT" --priority high --title "$1" --content "$2" >/dev/null 2>&1 || true
+}
 stamp() { date '+%F %T'; }
 
 supervisor() {
@@ -88,11 +97,13 @@ supervise() {
     while kill -0 "$child" 2>/dev/null; do wait "$child"; code=$?; done
     echo "$(stamp) robot stopped (exit code $code)" >> "$LOGF"
     [ -f "$STOPFLAG" ] && break
+    case "$code" in 0|10|75) ;; *) notify "Clinic Growth ($CMD): robot stopped" "Exit code $code - it restarts by itself. If this repeats:  $CMD log" ;; esac
     if [ "$code" = 75 ]; then fails=0; sleep "$WAIT"; continue; fi   # another copy runs: look again later
     if [ "$code" = 10 ]; then fails=0; sleep 2; continue; fi         # updated itself: start the new version now
     if [ $(( $(date +%s) - started )) -lt 120 ]; then fails=$((fails + 1)); else fails=0; fi
     if [ "$fails" -ge 5 ]; then
       echo "$(stamp) it keeps stopping - next try in 10 minutes (cg log shows why)" >> "$LOGF"
+      notify "Clinic Growth ($CMD): robot keeps stopping" "No e-mails go out. Open Termux and type:  $CMD log"
       sleep 600
     else
       sleep 20
@@ -162,7 +173,8 @@ case "${1:-help}" in
   log|logs)    shift; inside robot log "$@" ;;
   run)         shift; inside robot run "$@" ;;
   supervise)   supervise ;;
-  watchdog)    [ -f "$STOPFLAG" ] || running || { echo "$(stamp) watchdog: not running - starting" >> "$LOGF"; start; } ;;
+  watchdog)    [ -f "$STOPFLAG" ] || running || { echo "$(stamp) watchdog: not running - starting" >> "$LOGF"
+                 notify "Clinic Growth ($CMD): robot was not running" "Android had closed it; it was started again."; start; } ;;
   whatsapp)    shift; exec bash "$HOST_DIR/android/whatsapp.sh" "$@" ;;
   update)      set -o pipefail
                curl -fsSL --retry 5 "https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh" | bash -s update "$ROBOT" ||

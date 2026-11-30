@@ -1,0 +1,13 @@
+# Denver (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-denver"
+timezone = "America/Denver"
+lead_id_prefix = "DEN"
+
+[area]
+name = "Denver"
+aliases = ["Aurora", "Lakewood", "Englewood"]
+center = [39.7392, -104.9903]
+radius_km = 20

@@ -1,0 +1,13 @@
+# Dallas (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-dallas"
+timezone = "America/Chicago"
+lead_id_prefix = "DFW"
+
+[area]
+name = "Dallas"
+aliases = ["Plano", "Irving", "Richardson", "Garland"]
+center = [32.7767, -96.7970]
+radius_km = 25

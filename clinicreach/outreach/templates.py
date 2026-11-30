@@ -27,6 +27,9 @@ _WHAT = ("We set that up for your clinic: a receptionist that answers every call
          "books the visit and sends the reminder. {extra} It handles appointments only and never "
          "gives medical advice; anything clinical is passed to you.")
 
+ADS_LINE = "We also run Google, Facebook, Instagram and WhatsApp ads that bring in new patients, and build websites."
+WEBSITE_LINE = "If {business} needs a new website, we build that too."
+
 # ----------------------------------------------------------------------------------------------- per practice type
 GROUPS: dict[str, dict] = {
     "dental": {
@@ -108,6 +111,57 @@ GROUPS: dict[str, dict] = {
         "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
                 "consultations a month going elsewhere",
     },
+    # The world robot's extra practices (config/shared/categories-intl.toml), outside India only.
+    "wellness": {
+        "audience": "med spas and aesthetic clinics", "people": "clients", "topic": "missed calls and unfinished courses",
+        "subjects": ["Missed calls at {clinic}", "{business}: clients who stop after one session",
+                     "a question about {clinic}"],
+        "pain": ["Most med spas miss calls while the team is with a client, and a new client who gets no answer "
+                 "usually books with the next place on the map.",
+                 "A course of treatments only works when the client comes back, and many stop after the first visit "
+                 "because nobody reminded them."],
+        "what": _WHAT.format(extra="Clients who are due for the next session of their plan are reminded in time."),
+        "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
+                "appointments a month going elsewhere",
+    },
+    "therapy": {
+        "audience": "therapy and counselling practices", "people": "clients", "topic": "first calls and missed sessions",
+        "subjects": ["Calls that reach {clinic}'s voicemail", "{business}: the first call from a new client",
+                     "a question about {clinic}"],
+        "pain": ["A first call to a therapist is often a hard one to make, and someone who reaches voicemail may not "
+                 "try again.",
+                 "Most practices cannot answer the phone during sessions, and missed sessions are rarely rebooked "
+                 "unless someone reaches out."],
+        "what": _WHAT.format(extra="Clients get a discreet reminder of their session, with no detail of why they "
+                                   "come."),
+        "math": "if {business} misses 3 calls a week from new clients and only 1 of them would have booked, that is "
+                "about 4 new clients a month going elsewhere",
+    },
+    "holistic": {
+        "audience": "chiropractic, acupuncture and massage practices", "people": "patients",
+        "topic": "missed calls and unfinished treatment plans",
+        "subjects": ["Missed calls at {clinic}", "{business}: patients who stop mid-plan",
+                     "a question about {clinic}"],
+        "pain": ["Most practices miss calls while the practitioner is with a patient, and a caller who gets no answer "
+                 "usually books somewhere else.",
+                 "A plan of several visits only helps when the patient finishes it, and many stop halfway because "
+                 "nobody followed up."],
+        "what": _WHAT.format(extra="Patients are reminded of the next visit in the plan you set."),
+        "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
+                "appointments a month going elsewhere",
+    },
+    "hearing": {
+        "audience": "optometry and hearing practices", "people": "patients", "topic": "missed calls and yearly checks",
+        "subjects": ["Missed calls at {clinic}", "{business}: yearly checks that are never booked",
+                     "a question about {clinic}"],
+        "pain": ["Most practices miss calls during tests and fittings, and a caller who gets no answer usually books "
+                 "somewhere else.",
+                 "Patients who are due for a yearly check or an aftercare visit often forget, and nobody at the desk "
+                 "has time to call each of them."],
+        "what": _WHAT.format(extra="Patients are reminded when their yearly check or aftercare visit is due."),
+        "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
+                "appointments a month going elsewhere",
+    },
     "default": {
         "audience": "clinics", "people": "patients", "topic": "missed calls and review visits",
         "subjects": ["Missed calls at {clinic}", "{business}: review visits that are never booked",
@@ -124,11 +178,15 @@ GROUPS: dict[str, dict] = {
 
 # Our category keys (config/shared/categories.toml) -> the wording group.
 _GROUP_WORDS = {
+    "wellness": ("aesthetic_wellness", "wellness", "medspa"),
+    "therapy": ("mental_health", "counsel", "psycholog"),
+    "holistic": ("holistic", "acupunct", "chiropract"),
+    "hearing": ("vision_hearing", "hearing", "optometr"),
     "dental": ("dental", "dentist", "orthodont"),
     "skin": ("skin", "derma", "cosmetic", "hair"),
     "eye": ("eye", "ophthal", "vision"),
     "women": ("fertility", "women", "gyn", "ivf", "matern"),
-    "physio": ("ortho", "physio", "spine", "rehab"),
+    "physio": ("ortho", "physio", "spine", "rehab", "specialist_therapy"),
     "doctor": ("doctor", "physician", "pediatric", "paediatric"),
 }
 
@@ -171,7 +229,7 @@ EN = {
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. You decide what the receptionist may say and hear it before any patient does. If {business} needs a new website, we build that too.
+A short follow-up on my note about {topic}. In plain numbers: {math}. You decide what the receptionist may say and hear it before any patient does. {extra_offer}
 
 {cta2}
 
@@ -237,7 +295,7 @@ The easiest next step is a 15-minute call.{booking_line} Just reply with a day a
 }
 LANGS = {"en": EN}
 
-PLACEHOLDERS = {"greeting", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
+PLACEHOLDERS = {"greeting", "extra_offer", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
                 "address_line", "source_line", "booking_line", "whatsapp_line", "whatsapp_cta", "whatsapp_or",
@@ -338,6 +396,10 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], seed + "|i"), ctx)
     ctx["pain"] = render(pick(g["pain"], seed + "|p"), ctx)
     ctx["what"] = render(g["what"], ctx)
+    # The first follow-up's last offer: outside India the ad campaigns and the website (owner, 30 Nov 2026), in India
+    # the website. (The first e-mail has no room left under the 130-word limit; the attached PDF shows the ads.)
+    india = (lead.country or "US").upper() == "IN"
+    ctx["extra_offer"] = render(WEBSITE_LINE if india else t.get("ads_line", ADS_LINE), ctx)
     ctx["math"] = render(g["math"], ctx)
     attached = bool((o.get("email") or {}).get("attach_overview"))
     ctx["cta"] = render(pick(t["cta_attached"] if attached else t["cta"], seed + "|c"), ctx)

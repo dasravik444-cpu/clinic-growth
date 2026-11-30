@@ -1,0 +1,13 @@
+# Los Angeles (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-los-angeles"
+timezone = "America/Los_Angeles"
+lead_id_prefix = "LAX"
+
+[area]
+name = "Los Angeles"
+aliases = ["LA", "Santa Monica", "Beverly Hills", "Pasadena", "Glendale"]
+center = [34.0522, -118.2437]
+radius_km = 25

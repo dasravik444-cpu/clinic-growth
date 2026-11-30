@@ -1,0 +1,13 @@
+# San Antonio (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-san-antonio"
+timezone = "America/Chicago"
+lead_id_prefix = "SAT"
+
+[area]
+name = "San Antonio"
+aliases = ["Alamo Heights"]
+center = [29.4241, -98.4936]
+radius_km = 22
