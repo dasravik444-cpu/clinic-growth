@@ -973,7 +973,10 @@ def cmd_pdf(_a) -> int:
         print("No Aurenflow-Clinics-....pdf in your Download folder. Save the PDFs I sent you there first.")
         return 1
     done = 0
+    robot = S.robot(S.load())
     for edition, name in (("international", "brochure-intl.pdf"), ("", "brochure.pdf")):
+        if bool(edition) != (robot == "intl"):
+            continue                # each robot takes only its own edition (cgw: international, cg: India)
         mine = [f for f in found if ("international" in f.name.lower()) == bool(edition)]
         if not mine:
             continue

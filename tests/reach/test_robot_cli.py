@@ -128,10 +128,17 @@ def test_each_market_gets_its_own_overview_and_cg_pdf_takes_the_owner_s_copies(t
     assert overview_pdf(o, "gb") == ROOT / "marketing" / "brochure-intl.pdf"
     india, intl = (ROOT / "marketing" / "brochure.pdf").read_bytes(), (ROOT / "marketing" / "brochure-intl.pdf").read_bytes()
     assert b"CG-IN-" in india and b"CG-INT-" in intl
+    def both() -> int:                    # cg pdf takes the India edition, cgw pdf the international one
+        codes = []
+        for robot in ("india", "intl"):
+            monkeypatch.setenv("CG_ROBOT", robot)
+            codes.append(cli.cmd_pdf(None))
+        return max(codes)
+
     assert cli.cmd_pdf(None) == 1
     (down / "Aurenflow-clinics-overview.pdf").write_bytes(b"%PDF-1.4 india")
     (down / "Aurenflow-clinics-international.pdf").write_bytes(b"%PDF-1.4 intl")
-    assert cli.cmd_pdf(None) == 0
+    assert both() == 0
     assert overview_pdf(o, "in").read_bytes() == b"%PDF-1.4 india"
     assert overview_pdf(o, "us").read_bytes() == b"%PDF-1.4 intl"
     # a new version has a new name; it wins even when the old copy is touched later
@@ -140,9 +147,16 @@ def test_each_market_gets_its_own_overview_and_cg_pdf_takes_the_owner_s_copies(t
     (down / "Aurenflow-Clinics-International-v2.pdf").write_bytes(b"%PDF-1.4 intl v2")
     later = time.time() + 60
     os.utime(down / "Aurenflow-clinics-overview.pdf", (later, later))
-    assert cli.cmd_pdf(None) == 0
+    assert both() == 0
     assert overview_pdf(o, "in").read_bytes() == b"%PDF-1.4 india v2"
     assert overview_pdf(o, "gb").read_bytes() == b"%PDF-1.4 intl v2"
+    # the world robot's cgw pdf leaves the India edition alone, and the other way round
+    (down / "Aurenflow-Clinics-International-Ads-v3.pdf").write_bytes(b"%PDF-1.4 intl ads v3")
+    (down / "Aurenflow-Clinics-India-v3.pdf").write_bytes(b"%PDF-1.4 india v3")
+    monkeypatch.setenv("CG_ROBOT", "intl")
+    assert cli.cmd_pdf(None) == 0
+    assert overview_pdf(o, "us").read_bytes() == b"%PDF-1.4 intl ads v3"
+    assert overview_pdf(o, "in").read_bytes() == b"%PDF-1.4 india v2"
 
 
 def test_cg_import_puts_each_lead_into_its_market_tab(tmp_path, monkeypatch):

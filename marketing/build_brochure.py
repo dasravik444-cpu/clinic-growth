@@ -269,6 +269,12 @@ ART = {
 }
 
 ICONS = {
+    "search": '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+    "people": '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.5-4 3-6 5.5-6s5 2 5.5 6M13.5 14.5c1-1 2-1.5 3-1.5 2 0 4 1.6 4.5 5"/>',
+    "chat": '<path d="M4 18.5l1.3-3.6A7.5 7.5 0 1 1 8.6 18z"/><path d="M9 10.5h6M9 13.5h4"/>',
+    "play": '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.5 9.5v5l4.3-2.5z"/>',
+    "plus": '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+    "megaphone": '<path d="M4 10v4h3l7 4.5V5.5L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6M7 14l1.5 5h2.5L10 15"/>',
     "gym": '<path d="M5 12h14M3 9v6M21 9v6M6 7v10M18 7v10"/>',
     "yoga": '<circle cx="12" cy="4" r="2"/><path d="M12 7v7M12 9l-6-3M12 9l6-3M4 18c3-3 5-4 8-4s5 1 8 4M6 20h12"/>',
     "karate": '<path d="M2 10.5h7M15 10.5h7M2 13.5h7M15 13.5h7M10.5 14l-3 6M13.5 14l3 6"/><rect x="9" y="9" width="6" height="6" rx="1.2"/>',
@@ -339,6 +345,39 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .gtile .art svg {{ height: 0.94in; width: auto; }}
 .gtile b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 13pt; line-height: 1.2; color: #fff; }}
 .gtile p {{ color: #C9D3E2; font-size: 9.3pt; margin-top: 4px; line-height: 1.38; }}
+.ads {{ margin-top: 0.14in; border: 1.6px solid {GOLD}; background: {GOLD_XL}; border-radius: 18px;
+        padding: 12px 16px 13px 20px; display: grid; grid-template-columns: 2.75in 1fr; gap: 16px; align-items: center; }}
+.ads .k {{ display: flex; align-items: center; gap: 8px; color: {GOLD}; font-size: 8pt; letter-spacing: 2.6px;
+           text-transform: uppercase; font-weight: 700; }}
+.ads h2 {{ font-family: BSerif; font-weight: 600; font-size: 19pt; line-height: 1.1; color: {NAVY}; margin-top: 6px; }}
+.ads p {{ color: {GREY}; font-size: 9.2pt; margin-top: 6px; line-height: 1.38; }}
+.chips {{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }}
+.chip {{ display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid {GOLD_L}; border-radius: 11px;
+         padding: 5px 9px; font-size: 9.2pt; font-weight: 600; color: {NAVY}; line-height: 1.15; white-space: nowrap; }}
+.chip small {{ display: block; font-weight: 500; color: {GREY}; font-size: 7.6pt; }}
+.chip.all small {{ display: inline; color: {GOLD_L}; margin-left: 6px; }}
+.chip .i {{ width: 25px; height: 25px; border-radius: 50%; background: {NAVY}; display: flex; align-items: center;
+            justify-content: center; flex: none; }}
+.chip.all {{ grid-column: 1 / -1; background: {NAVY}; color: #fff; border-color: {NAVY}; }}
+.chip.all .i {{ background: {GOLD}; }}
+/* the edition with the ad band: everything below it a little tighter, so page one still fits (India unchanged) */
+.with-ads .hero {{ margin-top: 0.14in; padding: 15px 28px 16px; }}
+.with-ads h1 {{ font-size: 25pt; margin-top: 6px; }}
+.with-ads .sub {{ font-size: 10pt; margin-top: 7px; }}
+.with-ads .figs {{ margin-top: 0.12in; }}
+.with-ads .fig {{ padding: 8px 14px; }}
+.with-ads .label {{ margin: 0.16in 0 10px; }}
+.with-ads .tile .art {{ height: 0.74in; }}
+.with-ads .tile .art svg {{ height: 0.7in; }}
+.with-ads .tile b {{ font-size: 13.2pt; margin-top: 6px; }}
+.with-ads .tile p {{ font-size: 9.5pt; }}
+.growline {{ margin-top: 0.15in; display: flex; align-items: center; gap: 14px; background: {NAVY}; border-radius: 14px;
+             padding: 8px 18px 8px 8px; }}
+.growline .art {{ background: {IVORY}; border-radius: 10px; width: 0.95in; height: 0.62in; display: flex;
+                  align-items: center; justify-content: center; flex: none; }}
+.growline .art svg {{ height: 0.6in; width: auto; }}
+.growline b {{ font-family: BSerif; font-weight: 600; font-size: 12.5pt; color: #fff; }}
+.growline p {{ color: #C9D3E2; font-size: 9pt; margin-top: 2px; line-height: 1.35; }}
 .foot .s {{ text-transform: none; letter-spacing: 0; font-size: 7.2pt; }}
 .label {{ display: flex; align-items: center; gap: 12px; margin: 0.24in 0 12px; font-size: 8pt; letter-spacing: 2.6px;
           text-transform: uppercase; color: {GOLD}; font-weight: 700; }}
@@ -413,6 +452,21 @@ def top(d: dict) -> str:
     return f'<div class="top"><span class="mark">{esc(d["brand"]).upper()}</span><span class="tag">{esc(d["tagline"])}</span></div>'
 
 
+def ads_band(d: dict) -> str:
+    """The ad-campaign band at the top of page one (international edition: the owner, 30 Nov 2026)."""
+    a = d.get("ads")
+    if not a:
+        return ""
+    chips = []
+    for c in a.get("channels", []):
+        cls = "chip all" if c.get("all") else "chip"
+        chips.append(f'<div class="{cls}"><span class="i">{icon(c["icon"], 16, "#fff", 1.9)}</span>'
+                     f'<span>{esc(c["name"])}<small>{esc(c.get("note", ""))}</small></span></div>')
+    return (f'<div class="ads"><div><div class="k">{icon("megaphone", 15, GOLD, 2)}{esc(a.get("label", ""))}</div>'
+            f'<h2>{esc(a["title"])}</h2><p>{esc(a.get("text", ""))}</p></div>'
+            f'<div class="chips">{"".join(chips)}</div></div>')
+
+
 def page_one(d: dict) -> str:
     """The first page sells: a navy headline band, three figures with their sources, the services, and the two ways
     we help a practice grow. No contact details here (the owner, 29 Nov 2026): they are on page two."""
@@ -423,14 +477,21 @@ def page_one(d: dict) -> str:
                    + f'</div><div class="t">{esc(f["text"])}</div></div>' for f in d.get("figures", []))
     grow = "".join(f'<div class="gtile"><div class="art">{ART[g["art"]]()}</div><div><b>{esc(g["title"])}</b>'
                    f'<p>{esc(g["text"])}</p></div></div>' for g in d.get("grow", []))
-    return f"""<section class="page">{top(d)}
+    if d.get("ads") and d.get("grow"):         # with the ad band, the rest of "grow" is one slim line each
+        grow_html = "".join(f'<div class="growline"><div class="art">{ART[g["art"]]()}</div><div><b>{esc(g["title"])}</b>'
+                            f'<p>{esc(g["text"])}</p></div></div>' for g in d["grow"])
+    else:
+        grow_html = (f'<div class="label">{esc(d.get("grow_label", "Grow your practice"))}</div><div class="grow">{grow}</div>'
+                     if grow else "")
+    return f"""<section class="page{' with-ads' if d.get('ads') else ''}">{top(d)}
+{ads_band(d)}
 <div class="hero"><div class="eyebrow">{esc(d.get("eyebrow", ""))}</div>
 <h1>{headline(d["headline"])}</h1>
 <p class="sub">{esc(d["subline"])}</p></div>
 {f'<div class="figs">{figs}</div>' if figs else ""}
 <div class="label">What we do for you</div>
 <div class="grid">{tiles}</div>
-{f'<div class="label">{esc(d.get("grow_label", "Grow your practice"))}</div><div class="grow">{grow}</div>' if grow else ""}
+{grow_html}
 <div class="foot" style="margin-top:auto;padding-top:12px"><span class="s">{esc(d.get("sources", ""))}</span><span>1 / 2</span></div>
 </section>"""
 

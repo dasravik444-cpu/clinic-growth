@@ -3,9 +3,9 @@
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-INT-v2",
+ "edition": "CG-INT-v3",
  "headline": "Every call answered. Every follow-up kept.",
- "subline": "A receptionist that answers your clinic's phone and messages day and night, books and reminds every visit, grows your Google reviews and helps more patients find you.",
+ "subline": "A receptionist that answers your clinic's phone and messages day and night, books and reminds every visit, grows your Google reviews, and ad campaigns that bring new patients in.",
  "figures": [
   {
    "value": "23%",
@@ -61,11 +61,6 @@
    "art": "website",
    "title": "Need a website? We build that too.",
    "text": "A fast, clear site: doctors, timings, location and a booking button. Set up and looked after for you."
-  },
-  {
-   "art": "social",
-   "title": "Be found by more patients",
-   "text": "Ads and posts on WhatsApp, Facebook, Instagram and more, so people nearby book with you. Within local ad rules."
   }
  ],
  "steps": [
@@ -124,5 +119,38 @@
  "cta_title": "Hear it answer as your clinic.",
  "cta_text": "A 15-minute call: you speak to the receptionist as a patient would and see the messages your patients would get. No obligation.",
  "contact_fallback": "Simply reply to our e-mail",
- "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025."
+ "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025.",
+ "ads": {
+  "label": "We run your ad campaigns",
+  "title": "Ads that bring patients to your door.",
+  "text": "We plan, set up and run your campaigns on any platform you choose. You approve every ad before it goes live; all within your country's rules for health advertising.",
+  "channels": [
+   {
+    "icon": "search",
+    "name": "Google Ads",
+    "note": "Search & Maps"
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram",
+    "note": "Ads and posts"
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp ads",
+    "note": "Click to chat & book"
+   },
+   {
+    "icon": "play",
+    "name": "YouTube",
+    "note": "Short video ads"
+   },
+   {
+    "icon": "plus",
+    "name": "Any other platform you want",
+    "note": "",
+    "all": true
+   }
+  ]
+ }
 }
