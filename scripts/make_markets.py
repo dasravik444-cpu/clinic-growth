@@ -97,6 +97,48 @@ safety_margin_minutes = 6
 use_curl_cffi = false
 """
 
+# India only (the owner, 30 Nov 2026: with ad campaigns we serve a wider audience): practices that book patients and
+# advertise, beyond the clinics above. Their codes come out of India's exclude list. Not for other countries (the world
+# robot is worked by its own session).
+INDIA_OPEN_TO = ("diagnostic_imaging", "laboratory_testing", "radiology", "counseling", "naturopathic_medicine",
+                 "audiology")
+INDIA_EXTRA = """
+# The wider audience (India): practices that book patients and advertise. Exact Overture codes only: the broad
+# groups they belong to also hold places we do not write to (de-addiction centres, sex therapy, reiki ...).
+[[categories]]
+key = "diagnostics"
+label = "Diagnostic centre / Lab"
+queries = ["diagnostic centre", "pathology lab", "imaging centre"]
+match = ["diagnostic*", "patholog*", "lab", "labs", "laboratory", "imaging", "scan*", "x-ray", "radiolog*", "mri", "ct scan",
+         "ultrasound", "sonography", "blood test"]
+osm = ['["healthcare"="laboratory"]', '["healthcare"="diagnostics"]']
+overture = ["diagnostic_imaging", "laboratory_testing", "radiology"]
+
+[[categories]]
+key = "mind"
+label = "Psychologist / Counselling"
+queries = ["psychologist", "counselling centre", "therapist"]
+match = ["psycholog*", "counsel*", "therap*", "mental health", "mind", "wellbeing", "well-being"]
+osm = ['["healthcare"="psychotherapist"]', '["healthcare:speciality"~"psychology|psychotherapy"]']
+overture = ["psychology", "counseling", "psychotherapy", "family_counseling", "marriage_or_relationship_counseling"]
+
+[[categories]]
+key = "ayush"
+label = "Homeopathy / Ayurveda clinic"
+queries = ["homeopathy clinic", "ayurveda clinic", "naturopathy"]
+match = ["homoeo*", "homeo*", "ayurved*", "naturopath*", "unani", "siddha", "panchakarma"]
+osm = ['["healthcare"="alternative"]', '["healthcare:speciality"~"homeopathy|ayurveda|naturopathy"]']
+overture = ["homeopathy", "ayurveda", "naturopathic_medicine"]
+
+[[categories]]
+key = "hearing"
+label = "Hearing / Speech clinic"
+queries = ["hearing clinic", "audiologist", "speech therapy"]
+match = ["hearing", "audiolog*", "speech", "ent hearing"]
+osm = ['["healthcare"="audiologist"]', '["healthcare"="speech_therapist"]']
+overture = ["audiology", "speech_therapy"]
+"""
+
 CITY = """# {city} ({country}). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
 include = ["../shared/categories.toml", "_base.toml"]
 
@@ -125,8 +167,13 @@ def main() -> None:
         out = ROOT / "config" / code
         out.mkdir(parents=True, exist_ok=True)
         if code not in done:
-            (out / "_base.toml").write_text(BASE.format(country=r["country"], code=code, cc=cc,
-                                                         region="uk" if cc == "GB" else code), encoding="utf-8")
+            base = BASE.format(country=r["country"], code=code, cc=cc, region="uk" if cc == "GB" else code)
+            if cc == "IN":
+                for c in INDIA_OPEN_TO:
+                    assert f'"{c}"' in base, c
+                    base = base.replace(f' "{c}",', "").replace(f'"{c}", ', "").replace(f', "{c}"]', "]")
+                base += INDIA_EXTRA
+            (out / "_base.toml").write_text(base, encoding="utf-8")
         aliases = ", ".join(f'"{a.strip()}"' for a in r["aliases"].split("|") if a.strip())
         (out / f"{r['slug']}.toml").write_text(CITY.format(code=code, **{**r, "aliases": aliases}), encoding="utf-8")
         done[code] = done.get(code, 0) + 1

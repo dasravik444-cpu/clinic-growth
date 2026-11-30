@@ -177,6 +177,28 @@ From now on it works by itself. Three Android settings keep it alive (the same a
 **Settings → Apps → Termux → Battery → Unrestricted**, the Termux notification stays (never tap Exit), and the
 tablet stays charging on Wi-Fi.
 
+## Step 9 - The alarm when the robot stops
+
+The robot keeps itself running, but if Android closes Termux, the tablet switches off or the internet goes, it cannot
+tell you itself. A free outside check does: the robot reports to it every 15 minutes, and when the reports stop, it
+e-mails you.
+
+1. On your phone, open **healthchecks.io**, sign up with your own Gmail (free, no card).
+2. **Add Check**. Name: `Clinic Growth India`. Schedule: Period **1 hour**, Grace Time **1 hour**. Save.
+3. Copy its **ping URL** (it starts with `https://hc-ping.com/`).
+4. On the tablet:
+   ```
+   cg set HEALTHCHECK_URL https://hc-ping.com/paste-yours-here
+   ```
+5. `cg check` now says "outside alarm: the robot reports every 15 minutes".
+
+You then get an e-mail from healthchecks.io within about 2 hours of the robot stopping, whatever the reason, and one
+when it is back. Besides that, the robot e-mails you itself when a job fails twice in a row (with the reason), and the
+tablet shows a notification when Android had closed the robot (it starts it again by itself). If you switch the
+robot off on purpose ( cg off ), the check e-mails you too: that one you can ignore.
+
+For the world robot, make a second check (`Clinic Growth World`) and put its URL in with  `cgw set HEALTHCHECK_URL ...`.
+
 ## Every day (15 minutes)
 
 | When | What |
@@ -190,7 +212,7 @@ tablet stays charging on Wi-Fi.
 
 | Time | Job |
 |---|---|
-| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - only while it is working hours (9:30-17:30, Monday to Friday) at the clinics |
+| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - only while it is working hours (9:30-17:30, Monday to Saturday) at the clinics. Every clinic gets 3 e-mails: the first, a follow-up the next day and the last the day after (never two on one day); a reply stops them |
 | 18:30 | lead search: the next half of a city, about 2 hours, then the e-mail hunt |
 | 21:15 | more e-mail hunting in earlier cities |
 | 07:30, 07:45 | newest version (kept only if it starts cleanly); backup of the memory |

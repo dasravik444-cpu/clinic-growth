@@ -168,7 +168,9 @@ def _merge_categories(shared: list, own: list) -> list:
             out[keys[c["key"]]] = {**out[keys[c["key"]]], **c}
         else:
             out.append(dict(c))
-    return out
+    # a category marked last = true stays the last one, whatever is added later (the hospitals: a name that also
+    # fits another category is still counted a hospital)
+    return [c for c in out if not c.get("last")] + [c for c in out if c.get("last")]
 
 
 def activate(cfg: Config) -> None:

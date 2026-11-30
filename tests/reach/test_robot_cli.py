@@ -220,3 +220,44 @@ def test_installing_the_world_robot_never_replaces_the_cg_command():
     """setup.sh intl makes cgw; the India robot's cg must keep pointing at the India robot (29 Nov 2026 bug)."""
     text = (ROOT / "android" / "setup.sh").read_text()
     assert '"$PREFIX/bin/cg"' not in text and 'mv -f "$PREFIX/bin/.$CMD.new" "$PREFIX/bin/$CMD"' in text
+
+
+def test_the_alarm_reports_every_15_minutes_and_tells_the_owner_once_when_a_job_keeps_failing(tmp_path, monkeypatch):
+    """The owner, 30 Nov 2026: be told when the outreach stops (Termux closed, network, an error)."""
+    from clinicreach import robot as R
+
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
+    calls, mails = [], []
+
+    def http(url, data=None, timeout=10):
+        calls.append((url, data))
+        return 200
+
+    settings = {"HEALTHCHECK_URL": "https://hc-ping.example/abc", "NOTIFY_EMAIL": "owner@example.org"}
+    st: dict = {}
+    R.report_alive(st, settings, now=1000.0, http=http)
+    R.report_alive(st, settings, now=1000.0 + 600, http=http)          # 10 minutes later: not yet
+    R.report_alive(st, settings, now=1000.0 + 15 * 60, http=http)
+    assert [c[0] for c in calls] == ["https://hc-ping.example/abc"] * 2 and st["ping_ok"] == 1000.0 + 15 * 60
+    R.report_alive({}, {}, now=1.0, http=http)                          # no URL: nothing
+    assert len(calls) == 2
+
+    def broken(url, data=None, timeout=10):
+        raise OSError("no internet")
+
+    R.report_alive({}, settings, now=5.0, http=broken)                  # no internet: no crash, no alarm from here
+
+    calls.clear()
+    job = R.JOBS["emails"]
+    mail = lambda s, subject, body: mails.append((subject, body)) or True   # noqa: E731
+    R.check_failures(job, "failed (exit code 1)", st, settings, http=http, mail=mail)
+    assert calls == [] and mails == []                                  # once can be a hiccup
+    R.check_failures(job, "failed: no internet connection", st, settings, http=http, mail=mail)
+    assert [c[0] for c in calls] == ["https://hc-ping.example/abc/fail"] and len(mails) == 1
+    assert "e-mail run" in mails[0][0] and "failed: no internet connection" in mails[0][1] and "cg log" in mails[0][1]
+    R.check_failures(job, "failed (exit code 1)", st, settings, http=http, mail=mail)
+    assert len(mails) == 1                                              # told once, not every hour
+    R.check_failures(job, "ok", st, settings, http=http, mail=mail)
+    R.check_failures(job, "ok, with a problem to look at (cg log)", st, settings, http=http, mail=mail)
+    R.check_failures(job, "ok, with a problem to look at (cg log)", st, settings, http=http, mail=mail)
+    assert len(mails) == 2                                              # works again, then a new problem: told again

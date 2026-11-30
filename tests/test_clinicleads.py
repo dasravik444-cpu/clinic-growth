@@ -59,7 +59,16 @@ def test_medical_categories_pick_practices_and_drop_the_rest(tmp_path):
     assert st.category_for("dermatology", "specialized_health_care", "Skin Clinic") == "skin"
     assert st.category_for("optometry", "vision_or_eye_care_clinic", "Specs Shop") is None
     assert st.category_for("doctors_office", "diagnostics_imaging_or_lab_service", "Dr X") == "doctor"
-    assert st.category_for("diagnostic_imaging", "diagnostics_imaging_or_lab_service", "Scan Centre") is None
+    # India (30 Nov 2026): diagnostic centres and labs are written to; other countries still leave them out
+    assert st.category_for("diagnostic_imaging", "diagnostics_imaging_or_lab_service", "Scan Centre") == "diagnostics"
+    assert st.category_for("psychology", "behavioral_or_mental_health_clinic", "Mind Matters") == "mind"
+    assert st.category_for("homeopathy", "complementary_and_alternative_medicine", "Homoeo Care") == "ayush"
+    assert st.category_for("speech_therapy", "physical_medicine_and_rehabilitation", "Speak Easy") == "hearing"
+    assert st.category_for("sex_therapy", "behavioral_or_mental_health_clinic", "X") is None
+    assert st.category_for("abuse_and_addiction_treatment_center", "specialized_medical_facility", "X") is None
+    london = OvertureStore(DB(str(tmp_path / "l.sqlite")), load_config(city_config("london")),
+                           fetcher=lambda *a: [], release_fn=lambda: "2026-09-23.1")
+    assert london.category_for("diagnostic_imaging", "diagnostics_imaging_or_lab_service", "Scan Centre") is None
     assert st.category_for("hospital", "hospital", "City Hospital") == "hospital"
     assert st.category_for("pharmacy", "pharmacy", "Corner Pharmacy") is None
     found = {c: {p.name for p in st.search_cell(KOLKATA[0], KOLKATA[1], 3.0, c)} for c in ("dental", "skin", "hospital")}

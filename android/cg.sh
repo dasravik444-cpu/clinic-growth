@@ -44,6 +44,12 @@ STATUS="$HOST_DIR/data/robot-status.json"
 WAIT=${WR_WAIT_SECONDS:-60}
 
 inside() { proot-distro login "$NAME" -- bash "$DIR/android/inside.sh" "$@"; }
+# A notification on the tablet (the Termux:API app). Says nothing when that app is missing.
+notify() {
+  command -v termux-notification >/dev/null 2>&1 &&
+    timeout 20 termux-notification --id "$JOB_ID" --title "Clinic Growth ($CMD): $1" --content "$2" --priority high \
+      >/dev/null 2>&1 || true
+}
 stamp() { date '+%F %T'; }
 
 supervisor() {
@@ -93,6 +99,7 @@ supervise() {
     if [ $(( $(date +%s) - started )) -lt 120 ]; then fails=$((fails + 1)); else fails=0; fi
     if [ "$fails" -ge 5 ]; then
       echo "$(stamp) it keeps stopping - next try in 10 minutes (cg log shows why)" >> "$LOGF"
+      notify "the robot keeps stopping" "It tries again in 10 minutes. Type  $CMD log  to see why."
       sleep 600
     else
       sleep 20
@@ -162,7 +169,9 @@ case "${1:-help}" in
   log|logs)    shift; inside robot log "$@" ;;
   run)         shift; inside robot run "$@" ;;
   supervise)   supervise ;;
-  watchdog)    [ -f "$STOPFLAG" ] || running || { echo "$(stamp) watchdog: not running - starting" >> "$LOGF"; start; } ;;
+  watchdog)    [ -f "$STOPFLAG" ] || running || { echo "$(stamp) watchdog: not running - starting" >> "$LOGF"
+                 notify "the robot had stopped" "Android or Termux closed it. It has been started again by itself."
+                 start; } ;;
   whatsapp)    shift; exec bash "$HOST_DIR/android/whatsapp.sh" "$@" ;;
   update)      set -o pipefail
                curl -fsSL --retry 5 "https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh" | bash -s update "$ROBOT" ||

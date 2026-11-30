@@ -108,6 +108,63 @@ GROUPS: dict[str, dict] = {
         "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
                 "consultations a month going elsewhere",
     },
+    # The wider audience (India, 30 Nov 2026): practices that book patients and advertise.
+    "diagnostics": {
+        "audience": "diagnostic centres and labs", "people": "patients", "topic": "missed calls and test bookings",
+        "subjects": ["Missed calls at {clinic}", "{business}: test bookings that come in after hours",
+                     "a question about {clinic}"],
+        "pain": ["Most diagnostic centres miss calls when the front desk is busy, and a patient who wants to book a "
+                 "test or a home sample collection usually calls the next lab.",
+                 "Many patients ask about a test on WhatsApp late in the evening, and by the morning they have booked "
+                 "elsewhere."],
+        "what": ("We set that up for your centre: a receptionist that answers every call and WhatsApp message, day and "
+                 "night, books the test or the home sample collection and sends the reminder with the instructions you "
+                 "give. It handles bookings only and never gives medical advice; anything clinical is passed to you."),
+        "math": "if {business} misses 5 calls a day and only 1 of them would have booked, that is about 30 "
+                "tests a month going elsewhere",
+    },
+    "mind": {
+        "audience": "psychologists and counselling practices", "people": "clients",
+        "topic": "missed calls and missed sessions",
+        "subjects": ["Missed calls at {clinic}", "{business}: sessions that are missed",
+                     "a question about {clinic}"],
+        "pain": ["No one can answer the phone during a session, and someone who has finally decided to call and gets "
+                 "no answer may not call again.",
+                 "Clients who miss a session often drift away because nobody gently offered them a new time."],
+        "what": ("We set that up for your practice: a receptionist that answers every call and WhatsApp message, day "
+                 "and night, books the session and sends the reminder. A client who missed a session is offered a new "
+                 "time, discreetly and with no detail in the message. It handles appointments only and never gives "
+                 "advice of any kind; anything clinical is passed to you."),
+        "math": "if {business} misses 3 calls a day and only 1 of them would have booked, that is about 20 "
+                "sessions a month going elsewhere",
+    },
+    "ayush": {
+        "audience": "homeopathy and ayurveda clinics", "people": "patients",
+        "topic": "missed calls and follow-up visits",
+        "subjects": ["Missed calls at {clinic}", "{business}: follow-up visits that are never booked",
+                     "a question about {clinic}"],
+        "pain": ["Most clinics miss calls during consultations and after closing, and a caller who gets no answer "
+                 "usually goes to the next clinic.",
+                 "Patients who are asked to come back every few weeks often stop coming because nobody reminded "
+                 "them."],
+        "what": _WHAT.format(extra="Patients are reminded of the follow-up visit you asked for."),
+        "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
+                "consultations a month going elsewhere",
+    },
+    "hearing": {
+        "audience": "hearing and speech clinics", "people": "patients",
+        "topic": "missed calls and therapy sessions",
+        "subjects": ["Missed calls at {clinic}", "{business}: therapy sessions that are missed",
+                     "a question about {clinic}"],
+        "pain": ["Most hearing and speech clinics miss calls while the audiologist or therapist is with a patient, and "
+                 "a caller who gets no answer usually books somewhere else.",
+                 "A course of speech therapy runs over many sessions, and many families stop halfway because nobody "
+                 "reminded them."],
+        "what": _WHAT.format(extra="Patients are reminded of their next session and of the hearing check you asked "
+                                   "for."),
+        "math": "if {business} misses 4 calls a day and only 1 of them would have booked, that is about 25 "
+                "appointments a month going elsewhere",
+    },
     "default": {
         "audience": "clinics", "people": "patients", "topic": "missed calls and review visits",
         "subjects": ["Missed calls at {clinic}", "{business}: review visits that are never booked",
@@ -130,6 +187,10 @@ _GROUP_WORDS = {
     "women": ("fertility", "women", "gyn", "ivf", "matern"),
     "physio": ("ortho", "physio", "spine", "rehab"),
     "doctor": ("doctor", "physician", "pediatric", "paediatric"),
+    "diagnostics": ("diagnostic", "patholog", "imaging"),
+    "mind": ("mind", "psycholog", "counsel"),
+    "ayush": ("ayush", "homeo", "ayurved"),
+    "hearing": ("hearing", "audiolog", "speech"),
 }
 
 
@@ -171,7 +232,7 @@ EN = {
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. You decide what the receptionist may say and hear it before any patient does. If {business} needs a new website, we build that too.
+A short follow-up on my note about {topic}. In plain numbers: {math}. You decide what the receptionist may say and hear it before any patient does. We also build websites and run WhatsApp, Facebook and Instagram ads.
 
 {cta2}
 

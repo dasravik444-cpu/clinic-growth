@@ -303,7 +303,8 @@ def test_us_emails_carry_the_postal_address_and_a_way_to_say_no():
 def test_no_email_offers_reviews_or_makes_medical_claims():
     """One wording goes to every country, and in India a doctor may not ask patients for reviews."""
     o = outreach_config()
-    for key in ("dental", "skin", "eye", "fertility_women", "ortho_physio", "doctor", "clinic"):
+    for key in ("dental", "skin", "eye", "fertility_women", "ortho_physio", "doctor", "clinic", "diagnostics", "mind",
+                "ayush", "hearing"):
         for n in range(12):
             lead = Lead(key=f"k-{key}-{n}", business="Sample Clinic", category_key=key, country="IN", market="in",
                         city="Kolkata", emails=["a@b.com"])
@@ -441,3 +442,18 @@ def test_with_the_pdf_attached_every_text_still_passes_the_check():
         o = C.load(settings={"MARKETS": "in", "ATTACH_PDF": attach, "SENDER_NAME": "Ravi", "SENDER_BUSINESS": "Aurenflow",
                              "SENDER_PHONE": "+91 00000 00000", "POSTAL_ADDRESS": "Kolkata, India"})
         assert cli.text_problems(o, C.load_markets(o["markets"])) == [], attach
+
+
+def test_the_wider_audience_gets_its_own_wording():
+    """India, 30 Nov 2026: labs, psychologists, homeopathy/ayurveda and hearing clinics are written to as what they are."""
+    o = outreach_config()
+    assert [T.category_group(k) for k in ("diagnostics", "mind", "ayush", "hearing")] == \
+        ["diagnostics", "mind", "ayush", "hearing"]
+    lab = Lead(key="k-lab", business="Sample Diagnostics", category_key="diagnostics", country="IN", market="in",
+               city="Kolkata", emails=["a@b.com"])
+    body = T.first_email(lab, o)[1]
+    assert "diagnostic centres" in body and "sample collection" in body and "never gives medical advice" in body
+    mind = T.first_email(Lead(key="k-mind", business="Sample Counselling", category_key="mind", country="IN",
+                              market="in", city="Kolkata", emails=["a@b.com"]), o)[1]
+    assert "session" in mind and "no detail in the message" in mind
+    assert "WhatsApp, Facebook and Instagram ads" in T.follow_up(lab, o, 1)

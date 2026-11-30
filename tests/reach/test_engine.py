@@ -458,3 +458,36 @@ def test_attach_pdf_puts_the_lead_s_own_edition_on_first_e_mails(tmp_path, monke
                 assert "attached" in body and "call" in body and "sending you a two-page overview" not in body
             else:
                 assert files == [] and "overview" in body and "attached" not in body
+
+
+def test_three_e_mails_on_three_days_and_never_two_on_one_day(tmp_path):
+    """The owner, 30 Nov 2026: the first e-mail today, a follow-up tomorrow, another the day after. A follow-up held
+    over the weekend must not bring the next one on the same Monday."""
+    from clinicreach.outreach import config as C
+
+    o_in = C.load(settings={"MARKETS": "in"})
+    assert o_in["email"]["follow_up_days"] == [1, 2] and "sat" in o_in["email"]["days"]          # India: Saturdays too
+    assert "sat" not in C.load(settings={"MARKETS": "us", "ROBOT": "intl"})["email"]["days"]
+    assert C.load(settings={"MARKETS": "in", "FOLLOW_UP_DAYS": "3,7"})["email"]["follow_up_days"] == [3, 7]
+    o = outreach_config(email={**C.DEFAULTS["email"], "follow_up_days": [1, 2]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    leads = make_leads(1)
+    store = Store(str(tmp_path / "o.sqlite"))
+    days = {}
+    for day in ("2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17"):   # Thu ... Tue
+        before = len(mb.sent)
+        run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
+        days[day] = len(mb.sent) - before
+    assert days == {"2026-11-12": 1, "2026-11-13": 1, "2026-11-14": 0, "2026-11-15": 0, "2026-11-16": 1,
+                    "2026-11-17": 0}, days
+    # Thursday: first e-mail; Friday: follow-up 1; follow-up 2 was due Saturday, the clinic is closed: Monday
+    sent_thu = make_leads(1, prefix="FRI", start=7)
+    store2 = Store(str(tmp_path / "o2.sqlite"))
+    mb2 = FakeMailbox("sender2@gmail.com", clock=clock)
+    days = {}
+    for day in ("2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24"):              # Fri ... Tue
+        before = len(mb2.sent)
+        run_day(store2, clock, [box(2)], {mb2.address: mb2}, day, leads=sent_thu, o=o)
+        days[day] = len(mb2.sent) - before
+    assert days == {"2026-11-20": 1, "2026-11-21": 0, "2026-11-22": 0, "2026-11-23": 1, "2026-11-24": 1}, days

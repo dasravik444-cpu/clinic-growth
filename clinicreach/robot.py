@@ -35,6 +35,12 @@ from . import settings as S
 ROOT = S.ROOT
 UPDATED, ALREADY_RUNNING = 10, 75      # exit codes of  serve  that android/cg.sh understands
 KEEP_BACKUPS = 7
+# The alarm (the owner, 30 Nov 2026: "make sure we receive a notification ... that our outreach campaign has
+# stopped"). Every PING_EVERY seconds the robot reports to HEALTHCHECK_URL (settings.txt; a free healthchecks.io
+# check): when the reports stop - Termux closed, the tablet off, no internet - that site e-mails the owner. A job that
+# fails FAILS_BEFORE_ALERT times in a row is reported there as failed and e-mailed to NOTIFY_EMAIL as well.
+PING_EVERY = 15 * 60
+FAILS_BEFORE_ALERT = 2
 
 
 @dataclass(frozen=True)
@@ -307,6 +313,85 @@ def command(job: Job, settings: dict) -> list[str]:
     return [*run, "emails"]
 
 
+def _http(url: str, data: bytes | None = None, timeout: float = 10) -> int:
+    import urllib.request
+
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "ClinicGrowth-robot/1"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status
+
+
+def robot_name(settings: dict) -> str:
+    return "the world robot (cgw)" if S.robot(settings) == "intl" else "the India robot (cg)"
+
+
+def report_alive(st: dict, settings: dict, now: float | None = None, http=_http) -> None:
+    """Tell the outside alarm the robot is alive, at most every PING_EVERY seconds. A failed report is retried at the
+    next turn; the alarm itself notices when reports stop coming."""
+    url = str(settings.get("HEALTHCHECK_URL") or "").strip()
+    now = time.time() if now is None else now
+    if not url or now - float(st.get("ping_tried") or 0) < PING_EVERY:
+        return
+    st["ping_tried"] = now
+    try:
+        http(url)
+        st["ping_ok"] = now
+    except Exception as exc:  # noqa: BLE001 - no internet now: the alarm will notice if it lasts
+        log(f"alarm report failed ({type(exc).__name__}): tried again in {PING_EVERY // 60} minutes")
+
+
+def send_alert(settings: dict, subject: str, body: str) -> bool:
+    """One plain e-mail to NOTIFY_EMAIL (else the robot's own mailbox), from the first mailbox that works."""
+    from .mail import build_message, open_mailbox
+
+    boxes = [b for b in S.mailboxes(settings) if not b.problem()]
+    to = str(settings.get("NOTIFY_EMAIL") or "").strip() or (boxes[0].address if boxes else "")
+    for box in boxes:
+        try:
+            mailer = open_mailbox(box)
+            res = mailer.send(build_message(sender_name="Clinic Growth robot", sender_addr=box.address, to=to,
+                                            subject=subject, body=body, unsubscribe=False))
+            mailer.close()
+            if res.ok:
+                return True
+        except Exception:  # noqa: BLE001 - try the next mailbox
+            continue
+    return False
+
+
+def check_failures(job: Job, result: str, st: dict, settings: dict, http=_http, mail=send_alert) -> None:
+    """Count a job's failures in a row; at FAILS_BEFORE_ALERT (once, until it works again) tell the owner."""
+    j = st.setdefault("jobs", {}).setdefault(job.name, {})
+    bad = result.startswith("failed") or "problem" in result
+    if not bad:
+        if j.get("alerted"):
+            log(f"--- {job.title} works again")
+        j["fails"], j["alerted"] = 0, False
+        return
+    j["fails"] = int(j.get("fails") or 0) + 1
+    if j["fails"] < FAILS_BEFORE_ALERT or j.get("alerted"):
+        return
+    j["alerted"] = True
+    who = robot_name(settings)
+    lines = []
+    try:
+        lines = log_path().read_text(encoding="utf-8", errors="replace").splitlines()[-15:]
+    except OSError:
+        pass
+    body = (f"Clinic Growth: the {job.title} of {who} did not work {j['fails']} times in a row.\n\n"
+            f"Last result: {result}\n\nOn the tablet, type:\n  {'cgw' if S.robot(settings) == 'intl' else 'cg'} status\n"
+            f"  {'cgw' if S.robot(settings) == 'intl' else 'cg'} log\nto see why. If it is the internet or Termux, the robot "
+            "carries on by itself once they are back.\n\nThe end of the log:\n" + "\n".join(lines))
+    url = str(settings.get("HEALTHCHECK_URL") or "").strip()
+    if url:
+        try:
+            http(url.rstrip("/") + "/fail", data=body.encode("utf-8")[:9000])
+        except Exception:  # noqa: BLE001
+            pass
+    if not mail(settings, f"Clinic Growth: the {job.title} stopped working ({who})", body):
+        log("the alert e-mail could not be sent (no working mailbox or no internet)")
+
+
 def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
     """Run one job and record it. True when the robot should restart (an update came in)."""
     st.setdefault("jobs", {})[job.name] = {**st.get("jobs", {}).get(job.name, {}), "slot": slot, "started": time.time(),
@@ -331,6 +416,7 @@ def run_job(job: Job, slot: float, settings: dict, st: dict) -> bool:
             code, f"failed (exit code {code})")
     log(f"--- {job.title}: {result}")
     st["jobs"][job.name].update(result=result, finished=time.time())
+    check_failures(job, result, st, settings)
     st["current"] = ""
     beat(st)
     return updated
@@ -355,6 +441,7 @@ def serve() -> int:
     while not should_stop():
         settings = S.load()
         beat(st)
+        report_alive(st, settings)
         due = pick_due(time.time(), st, settings)
         if due and run_job(due[0], due[1], settings, st):
             log("robot restarts with the new version")
@@ -386,6 +473,11 @@ def timetable_text(now: float | None = None) -> str:
         on = switched_on(job, settings)
         lines.append(f"  {job.title:<22} last: {fmt(rec.get('started'), settings):<10} {str(rec.get('result') or '-')[:60]:<62}"
                      + (f" next: {fmt(next_slot(job, settings, now), settings)}" if on else " SWITCHED OFF in the settings"))
+    if str(settings.get("HEALTHCHECK_URL") or "").strip():
+        lines.append(f"\nOutside alarm: on - last report {fmt(st.get('ping_ok'), settings) if st.get('ping_ok') else 'none yet'}"
+                     " (you get an e-mail if the reports stop)")
+    else:
+        lines.append("\nOutside alarm: NOT SET - nobody is told if the tablet or Termux stops (docs/SETUP.md, step 9)")
     return "\n".join(lines)
 
 

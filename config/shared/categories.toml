@@ -75,6 +75,7 @@ overture = ["outpatient_care_facility", "walk_in_clinic", "surgery_center", "hea
 # (python -m clinicleads hospitals ...), which is then matched against the private clinics above.
 [[categories]]
 key = "hospital"
+last = true
 label = "Hospital (roster source)"
 queries = ["hospital", "multispeciality hospital"]
 match = ["hospital", "hospitals", "medical college", "institute of medical"]

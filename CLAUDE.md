@@ -55,6 +55,14 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
 - First e-mails carry the overview PDF when ATTACH_PDF=yes in that robot's settings.txt (owner, 29 Nov 2026: "You
   need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
   the texts then say it is attached and ask for a call (`cta_attached`). Default no.
+- Every lead gets 3 e-mails (owner, 30 Nov 2026): the first, then follow-ups 1 and 2 days later (`follow_up_days =
+  [1, 2]`, settings FOLLOW_UP_DAYS overrides), never two to one clinic within 20 hours (`MIN_HOURS_SAME_CLINIC`). The
+  India robot also works Saturdays (`days_india`).
+- The wider audience for India (owner, 30 Nov 2026, with ad campaigns): diagnostic centres/labs, psychologists and
+  counselling, homeopathy/ayurveda, hearing/speech clinics. India-only categories in `scripts/make_markets.py`
+  (INDIA_EXTRA, written into config/in/_base.toml); their own wording groups in templates.py. No e-mail says "Google".
+- The alarm: the robot reports to HEALTHCHECK_URL (healthchecks.io) every 15 minutes, e-mails NOTIFY_EMAIL when a job
+  fails twice in a row (`robot.check_failures`), and cg.sh shows a Termux notification when Android closed it.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.

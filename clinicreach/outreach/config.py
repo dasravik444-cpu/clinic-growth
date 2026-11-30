@@ -96,6 +96,8 @@ def apply_robot(o: dict, robot: str) -> dict:
     mine = [m for m in o["markets"] if (m == "in") == (robot == "india")]
     o["markets_elsewhere"] = [m for m in o["markets"] if m not in mine]
     o["markets"] = mine
+    if robot == "india" and o["email"].get("days_india"):
+        o["email"]["days"] = list(o["email"]["days_india"])       # Indian clinics are open on Saturdays
     if robot == "intl":
         o["tabs"] = {k: v if k in SHARED_TABS or v.endswith(INTL_TAB_SUFFIX) else v + INTL_TAB_SUFFIX
                      for k, v in o["tabs"].items()}
@@ -174,6 +176,12 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
             o["markets"] = [m.strip().lower() for m in str(settings["MARKETS"]).split(",") if m.strip()]
         if settings.get("LIVE"):
             o["mode"] = "live" if S.flag(settings, "LIVE", False) else "dry-run"
+        if settings.get("FOLLOW_UP_DAYS"):
+            try:
+                o["email"]["follow_up_days"] = [int(x) for x in str(settings["FOLLOW_UP_DAYS"]).replace(" ", "").split(",")
+                                                if x]
+            except ValueError:
+                raise OutreachConfigError("FOLLOW_UP_DAYS in settings.txt: whole days, e.g. 1,2") from None
         if settings.get("ATTACH_PDF"):
             o["email"]["attach_overview"] = S.flag(settings, "ATTACH_PDF", False)
     apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))

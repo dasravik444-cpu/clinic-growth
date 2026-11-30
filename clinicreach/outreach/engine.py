@@ -46,6 +46,7 @@ NO_REPLY_AFTER_DAYS = 5
 WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
+MIN_HOURS_SAME_CLINIC = 20   # never two e-mails to one clinic closer than this
 
 
 @dataclass
@@ -785,7 +786,9 @@ class Engine:
                 step = t["step"] + 1
                 ids = self.store.msgids(t) + [msgid]
                 more = step - 1 < len(fu)        # follow-ups sent so far = step - 1
-                next_due = (t["first_sent"] + fu[step - 1] * 86400) if more else None
+                # by the plan (days after the first e-mail), but never within 20 hours of this one: a follow-up held
+                # over a weekend or a holiday does not bring the next one on the same day
+                next_due = max(t["first_sent"] + fu[step - 1] * 86400, now + MIN_HOURS_SAME_CLINIC * 3600) if more else None
                 self.store.conn.execute("UPDATE threads SET step=?, msgids=?, last_sent=?, next_due=?, stage=?, updated_at=? "
                                         "WHERE email=?", (step, jdump(ids), now, next_due,
                                                           "active" if more else "completed", now, addr))

@@ -60,6 +60,12 @@ MARKETS=in
 # lands in spam more often: watch  cg report  for bounces and the spam test.
 ATTACH_PDF=no
 
+# Follow-ups: days after the first e-mail (empty = config/outreach.toml: 1,2 = the next day and the day after)
+FOLLOW_UP_DAYS=
+# The alarm: a free healthchecks.io check's ping URL. The robot reports every 15 minutes; when it stops, you get an
+# e-mail (docs/SETUP.md, step 9).
+HEALTHCHECK_URL=
+
 # 5. The big switch. no = everything is prepared and shown in the Sheet's "Email Preview" tab, nothing is sent.
 #    yes = e-mails go out. Switch to yes only after  cg check  and  cg test  looked right.
 LIVE=no

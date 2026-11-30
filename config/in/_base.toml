@@ -50,11 +50,11 @@ mode = "open-data"       # Overture Maps + OpenStreetMap + the practices' own we
 min_confidence = 0.5
 refresh_days = 30
 # Members of the health categories that are not practices we sell to.
-exclude_codes = ["optometry", "eyewear_store", "nursing", "audiology", "home_health_care", "medical_transportation",
+exclude_codes = ["optometry", "eyewear_store", "nursing", "home_health_care", "medical_transportation",
                  "blood_and_plasma_donation_center", "health_insurance_office", "ambulance_or_ems_service",
                  "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center", "public_health_clinic",
-                 "diagnostic_imaging", "laboratory_testing", "radiology", "pharmacy", "veterinarian", "hospice",
-                 "prosthetics", "counseling", "naturopathic_medicine"]
+                 "pharmacy", "veterinarian", "hospice",
+                 "prosthetics"]
 
 [enrich]
 website = true
@@ -77,3 +77,38 @@ contact_url = "https://github.com/dasravik444-cpu/clinic-growth"
 time_budget_minutes = 120
 safety_margin_minutes = 6
 use_curl_cffi = false
+
+# The wider audience (India): practices that book patients and advertise. Exact Overture codes only: the broad
+# groups they belong to also hold places we do not write to (de-addiction centres, sex therapy, reiki ...).
+[[categories]]
+key = "diagnostics"
+label = "Diagnostic centre / Lab"
+queries = ["diagnostic centre", "pathology lab", "imaging centre"]
+match = ["diagnostic*", "patholog*", "lab", "labs", "laboratory", "imaging", "scan*", "x-ray", "radiolog*", "mri", "ct scan",
+         "ultrasound", "sonography", "blood test"]
+osm = ['["healthcare"="laboratory"]', '["healthcare"="diagnostics"]']
+overture = ["diagnostic_imaging", "laboratory_testing", "radiology"]
+
+[[categories]]
+key = "mind"
+label = "Psychologist / Counselling"
+queries = ["psychologist", "counselling centre", "therapist"]
+match = ["psycholog*", "counsel*", "therap*", "mental health", "mind", "wellbeing", "well-being"]
+osm = ['["healthcare"="psychotherapist"]', '["healthcare:speciality"~"psychology|psychotherapy"]']
+overture = ["psychology", "counseling", "psychotherapy", "family_counseling", "marriage_or_relationship_counseling"]
+
+[[categories]]
+key = "ayush"
+label = "Homeopathy / Ayurveda clinic"
+queries = ["homeopathy clinic", "ayurveda clinic", "naturopathy"]
+match = ["homoeo*", "homeo*", "ayurved*", "naturopath*", "unani", "siddha", "panchakarma"]
+osm = ['["healthcare"="alternative"]', '["healthcare:speciality"~"homeopathy|ayurveda|naturopathy"]']
+overture = ["homeopathy", "ayurveda", "naturopathic_medicine"]
+
+[[categories]]
+key = "hearing"
+label = "Hearing / Speech clinic"
+queries = ["hearing clinic", "audiologist", "speech therapy"]
+match = ["hearing", "audiolog*", "speech", "ent hearing"]
+osm = ['["healthcare"="audiologist"]', '["healthcare"="speech_therapist"]']
+overture = ["audiology", "speech_therapy"]
