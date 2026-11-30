@@ -3,9 +3,42 @@
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-IN-v2",
+ "edition": "CG-IN-v3",
  "headline": "Every call answered. Every follow-up kept.",
- "subline": "A receptionist that answers your clinic's phone and WhatsApp day and night, books and reminds every visit, and helps more patients find you.",
+ "subline": "A receptionist that answers your clinic's phone and WhatsApp day and night, books and reminds every visit, and ad campaigns that help new patients find you.",
+ "ads": {
+  "label": "We run your ad campaigns",
+  "title": "Ads that help patients find your clinic.",
+  "text": "We plan, set up and run your campaigns on any platform you choose. You approve every ad before it goes live; factual, and within the NMC's rules for doctors.",
+  "channels": [
+   {
+    "icon": "chat",
+    "name": "WhatsApp ads",
+    "note": "Click to chat & book"
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram",
+    "note": "Ads and posts"
+   },
+   {
+    "icon": "search",
+    "name": "Google Ads",
+    "note": "Search & Maps"
+   },
+   {
+    "icon": "play",
+    "name": "YouTube",
+    "note": "Short video ads"
+   },
+   {
+    "icon": "plus",
+    "name": "Any other platform you want",
+    "note": "",
+    "all": true
+   }
+  ]
+ },
  "figures": [
   {
    "value": "23%",
@@ -61,11 +94,6 @@
    "art": "website",
    "title": "Need a website? We build that too.",
    "text": "A fast, clear site: doctors, timings, location and a booking button. Set up and looked after for you."
-  },
-  {
-   "art": "social",
-   "title": "Be found by more patients",
-   "text": "Ads and posts on WhatsApp, Facebook and Instagram about your services, timings and health topics. Within NMC rules."
   }
  ],
  "steps": [
