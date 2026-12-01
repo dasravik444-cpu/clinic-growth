@@ -501,7 +501,11 @@ def timetable_text(now: float | None = None) -> str:
         on = switched_on(job, settings)
         lines.append(f"  {job.title:<22} last: {fmt(rec.get('started'), settings):<10} {str(rec.get('result') or '-')[:60]:<62}"
                      + (f" next: {fmt(next_slot(job, settings, now), settings)}" if on else " SWITCHED OFF in the settings"))
-    if S.flag(settings, "ROBOT_HEALTH", True) and str(settings.get("WR_SHEET_ID") or "").strip():
+    if str(settings.get("HEALTHCHECK_URL") or "").strip():
+        lines.append(f"\nAlarm: reports to healthchecks.io every 10 minutes (last: "
+                     f"{fmt(st.get('health_at'), settings) if st.get('health_at') else 'none yet'}); "
+                     "you get an e-mail if the reports stop.")
+    elif S.flag(settings, "ROBOT_HEALTH", True) and str(settings.get("WR_SHEET_ID") or "").strip():
         lines.append(f"\nAlarm: a sign of life goes to the Sheet's Robot Health tab every 10 minutes (last: "
                      f"{fmt(st.get('health_at'), settings) if st.get('health_at') else 'none yet'}). The watchdog in the "
                      "Sheet e-mails you when it stops (set it up once: docs/WATCHDOG.md).")

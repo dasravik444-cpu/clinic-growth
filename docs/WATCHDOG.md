@@ -13,7 +13,32 @@ Both robots (`cg` for India and `cgw` for the world) write a row into the Sheet'
 what it is doing, the last e-mail run and the last lead search. The watchdog script reads that tab.
 A robot switched off by hand (`cg off` / `cgw off`) writes "off:" in its row and is not reported.
 
-## Set up the watchdog in the Sheet (once, 5 minutes)
+## The easiest way: healthchecks.io (3 minutes, on your phone, nothing on the tablet but one command)
+
+The robot already reports "I am alive" every 10 minutes. healthchecks.io is a free website that waits for those
+reports and e-mails you when they stop - whatever the reason: Termux closed, the tablet off, no internet, a crash.
+No Termux:API, no script.
+
+1. On your phone, open **healthchecks.io** and sign up with **your own Gmail** (free; it e-mails you a link to
+   log in).
+2. It shows a check (or tap **Add Check**). Name it `Clinic Growth India`.
+3. Tap the schedule and set **Period: 10 minutes**, **Grace time: 30 minutes**. Save.
+4. Copy the check's **ping URL** (it starts with `https://hc-ping.com/`).
+5. In Termux, in the `cg` session:
+
+       cg set HEALTHCHECK_URL https://hc-ping.com/paste-yours-here
+
+6. `cg check` now shows "alarm: the robot reports to healthchecks.io every 10 minutes".
+
+After about 10 minutes the check turns green on the website. From then on, if the robot is silent for 40 minutes you
+get an e-mail ("DOWN"), and another when it is back ("UP"). If you switch the robot off on purpose ( cg off ), you get
+the DOWN e-mail too - just ignore it.
+
+For the world robot: a second check (`Clinic Growth World`) and  `cgw set HEALTHCHECK_URL ...`  with its own URL.
+
+The phone notifications from the tablet (Termux:API) are optional: skip them if they are a bother.
+
+## Or: the watchdog in the Sheet (once, 5 minutes)
 
 On Android this needs the browser, not the Sheets app.
 
@@ -34,11 +59,6 @@ Install the **Termux:API** app (from F-Droid, like Termux), then in Termux:
 
     pkg install termux-api
 
-## Optional: healthchecks.io
+## Phone push instead of e-mail (optional)
 
-Make a free account at healthchecks.io, add a check with period 10 minutes and grace 30 minutes, copy its ping URL,
-and on the tablet:
-
-    cgw set HEALTHCHECK_URL https://hc-ping.com/your-check-id
-
-healthchecks.io can also push to its phone app or Telegram.
+healthchecks.io can also notify a phone app or Telegram: in the check's project, **Integrations**.

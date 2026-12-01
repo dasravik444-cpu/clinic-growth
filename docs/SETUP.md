@@ -182,12 +182,11 @@ tablet stays charging on Wi-Fi.
 The robot keeps itself running, but if Android closes Termux, the tablet switches off or the internet goes, it cannot
 tell you itself. So both robots write a sign of life into the Google Sheet's **Robot Health** tab every 10 minutes,
 and a small watchdog script inside the Sheet (it runs on Google's servers) e-mails you when a robot has been silent for
-45 minutes, and again when it is back. Set the watchdog up once, for both robots: **docs/WATCHDOG.md** (5 minutes, in
-Chrome on the tablet).
+45 minutes, and again when it is back. The easiest alarm is healthchecks.io: 3 minutes on your phone and one command,
+`cg set HEALTHCHECK_URL ...` (docs/WATCHDOG.md, first part). The watchdog in the Sheet is the other way.
 
 Besides that, the robot e-mails you itself when a job fails twice in a row (with the reason), and the tablet shows a
-notification when Android had closed a robot (it starts it again by itself) - for that, install the Termux:API app
-and type `pkg install termux-api` once. A robot you switch off on purpose ( cg off ) is not reported.
+notification when Android had closed a robot (it starts it again by itself) - optional, it needs the Termux:API app. A robot you switch off on purpose ( cg off ) is not reported.
 
 ## Every day (15 minutes)
 

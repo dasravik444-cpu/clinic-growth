@@ -194,10 +194,13 @@ def cmd_check(_a) -> int:
              f"missing (POSTAL_ADDRESS): the law in {', '.join(need_address)} asks for it in every sales e-mail"))
     line(bool(s["phone"]), "WhatsApp / phone " + ("set" if s["phone"] else "not set (SENDER_PHONE): the e-mails then show none"),
          warn=True)
+    hc = str(settings.get("HEALTHCHECK_URL") or "").strip()
     alarm = S.flag(settings, "ROBOT_HEALTH", True) and bool(settings.get("WR_SHEET_ID"))
-    line(alarm, "alarm: a sign of life goes to the Sheet every 10 minutes; the Sheet's watchdog e-mails you if it stops "
-         "(set the watchdog up once: docs/WATCHDOG.md)" if alarm else
-         "alarm off: nobody is told if the tablet or Termux stops (ROBOT_HEALTH=no, or no Sheet)", warn=True)
+    if hc:
+        line(True, "alarm: the robot reports to healthchecks.io every 10 minutes; it e-mails you if the reports stop")
+    else:
+        line(False, "alarm: not set up yet - the easiest way: healthchecks.io, 3 minutes on your phone (docs/WATCHDOG.md)"
+             + ("; the Sheet's Robot Health tab gets a sign of life meanwhile" if alarm else ""), warn=True)
     notify = str(s.get("notify_email") or "").strip()
     line(bool(notify), f"replies from clinics are sent on to {notify}" if notify else
          "replies from clinics are only in the mailbox they came to (NOTIFY_EMAIL: cg set NOTIFY_EMAIL you@x.com)", warn=True)
