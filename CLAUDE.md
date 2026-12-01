@@ -44,8 +44,12 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   `brochure-intl.json`. Rebuild both with `python marketing/build_brochure.py --all`. Page 1 carries no contact
   details (owner, 29 Nov 2026). The owner's own copies (`--phone --email`, into `marketing/own/`, never in git) are
   named Aurenflow-Clinics-India-vN.pdf (the India mailbox) and Aurenflow-Clinics-International-vN.pdf (the
-  international mailbox, a different Gmail);
-  raise N with every new version (`cg pdf` takes the highest). The social-ads service in India is factual clinic
+  international mailbox, a different Gmail); other names are fine as long as they start "Aurenflow-" and only the
+  international one says "International" (India v4, 1 Dec 2026: Aurenflow-India-Ads-Automation-v4.pdf);
+  raise N with every new version (`cg pdf` takes the highest). Both editions now use the "ads-first" layout (page 1
+  the ad campaigns with a price, page 2 the automation). India's price, owner 1 Dec 2026: the least Meta takes in
+  India for click/chat ads (about Rs 250 a day, $2.50) x 20 open days = Rs 5,000 a month; abroad $100 ($5 x 20).
+  The social-ads service in India is factual clinic
   information only, within the NMC guidelines of 6 Oct 2026 (docs/STRATEGY.md): never a doctor promoted personally,
   no testimonials, before/after photos, superlatives or offers.
 - International clients (outside India) are worked by a separate session, "Medical Clinic Automation – International

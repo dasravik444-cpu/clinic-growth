@@ -1,9 +1,9 @@
 {
- "_comment": "India edition of the overview PDF (marketing/brochure.pdf). No review service: Indian doctors may not ask patients for reviews (docs/STRATEGY.md). Change the words here, then: python marketing/build_brochure.py --all. Your phone and e-mail are NOT kept here (this repository is public).",
+ "_comment": "India edition of the overview PDF (marketing/brochure.pdf). Layout 'ads-first' like the international v5 (owner, 1 Dec 2026): page 1 the ad campaigns (ads_page, priced in rupees), page 2 the automation (auto_page). No review service: Indian doctors may not ask patients for reviews (docs/STRATEGY.md). Change the words here, then: python marketing/build_brochure.py --all. Your phone and e-mail are NOT kept here (this repository is public).",
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-IN-v3",
+ "edition": "CG-IN-v4",
  "headline": "Every call answered. Every follow-up kept.",
  "subline": "A receptionist that answers your clinic's phone and WhatsApp day and night, books and reminds every visit, and ad campaigns that help new patients find you.",
  "ads": {
@@ -149,8 +149,122 @@
   "Only patients who agreed hear from you",
   "Your patients' data stays yours"
  ],
- "cta_title": "Hear it answer as your clinic.",
- "cta_text": "A 15-minute call: you speak to the receptionist as a patient would and see the messages your patients would get. No obligation.",
+ "cta_title": "Let's grow your clinic.",
+ "cta_text": "A 15-minute call: we show you your ad plan and let you speak to the receptionist as a patient would. No obligation.",
  "contact_fallback": "Simply reply to our e-mail",
- "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025."
+ "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025.",
+ "layout": "ads-first",
+ "ads_page": {
+  "eyebrow": "Ad campaigns for clinics and doctors",
+  "headline": "Be the clinic your neighbourhood finds first.",
+  "subline": "Your ads on Google, Facebook, Instagram and WhatsApp, run for you: a big boost to your name and trust nearby, and more new patients.",
+  "price": {
+   "from": "Ads from just",
+   "amount": "₹5,000",
+   "per": "a month",
+   "note": "About ₹250 on each day you are open. Paid straight to Google or Meta (plus GST); pause any time."
+  },
+  "channels_label": "Where your patients will see you",
+  "channels": [
+   {
+    "icon": "search",
+    "name": "Google Search & Maps",
+    "text": "At the top when someone nearby searches for the care you give."
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram",
+    "text": "Your clinic in the feeds of people who live around you."
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp",
+    "text": "One tap on the ad opens a chat with your clinic to book."
+   },
+   {
+    "icon": "play",
+    "name": "YouTube",
+    "text": "Short videos about your clinic, shown in your area."
+   }
+  ],
+  "any_platform": "Or any other platform you want: we run it there too.",
+  "benefits_label": "What it does for your clinic",
+  "benefits": [
+   {
+    "art": "social",
+    "title": "Known in your area",
+    "text": "Thousands of people around you see your clinic, your doctors and your services."
+   },
+   {
+    "art": "approve",
+    "title": "Trusted before the visit",
+    "text": "Clear, factual ads: who you are, what you treat, where and when."
+   },
+   {
+    "art": "receptionist",
+    "title": "More leads and patients",
+    "text": "More enquiries every week, each answered day and night and turned into bookings."
+   }
+  ],
+  "flow_label": "How we run your ads",
+  "flow": [
+   {
+    "title": "We plan",
+    "text": "who to reach, how far around you, and the budget."
+   },
+   {
+    "title": "You approve",
+    "text": "every ad before it goes live."
+   },
+   {
+    "title": "We run it",
+    "text": "and adjust it every week to get more from each rupee."
+   },
+   {
+    "title": "You see it",
+    "text": "a simple monthly report: spend, calls and bookings."
+   }
+  ],
+  "sources": "₹5,000 a month = about ₹250 a day on 20 open days; about ₹250 a day is the least Meta takes in India for ads that bring clicks and chats. Our service is quoted separately. Ads stay factual, within the NMC's rules for doctors."
+ },
+ "auto_page": {
+  "eyebrow": "And when they call, everything runs by itself",
+  "headline": "Every call answered. Every follow-up kept.",
+  "subline": "The people your ads bring in reach a clinic that always answers, reminds and follows up, with no extra work for your front desk.",
+  "services_label": "What we set up for you",
+  "services": [
+   {
+    "art": "receptionist",
+    "title": "A receptionist when you're closed",
+    "text": "An agent that answers calls in the evenings, at night and on holidays, and books the visit."
+   },
+   {
+    "art": "followup",
+    "title": "Follow-ups on WhatsApp & social",
+    "text": "Messages on WhatsApp, Instagram and Facebook answered, and every enquiry followed up."
+   },
+   {
+    "art": "reminder",
+    "title": "Appointment reminders",
+    "text": "Fewer no-shows, and a new time for anyone who missed."
+   },
+   {
+    "art": "feedback",
+    "title": "Private patient feedback",
+    "text": "A check the day after a visit. Only you see the answers."
+   },
+   {
+    "art": "website",
+    "title": "A website that books",
+    "text": "Doctors, timings, location and a booking button. Built and looked after for you."
+   },
+   {
+    "art": "sheet",
+    "title": "A sheet every morning",
+    "text": "Patients seen, no-shows, follow-ups due, calls caught."
+   }
+  ],
+  "show_steps": false,
+  "show_industries": true
+ }
 }

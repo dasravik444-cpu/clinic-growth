@@ -389,6 +389,8 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .price {{ position: relative; background: {GOLD_XL}; border-radius: 16px; padding: 16px 16px 14px; text-align: center; }}
 .price .from {{ font-size: 8pt; letter-spacing: 2.4px; text-transform: uppercase; color: {GREY}; font-weight: 700; }}
 .price .amt {{ font-family: BSerif; font-weight: 600; font-size: 44pt; line-height: 1; color: {NAVY}; margin-top: 4px; }}
+.price .amt.long {{ font-size: 37pt; }}
+.price .amt .cur {{ font-size: 0.8em; margin-right: 2px; }}
 .price .amt small {{ display: block; font-family: BSans; font-size: 11.5pt; font-weight: 600; color: {GOLD};
                     margin-top: 4px; letter-spacing: 0.5px; }}
 .price .note {{ font-size: 8.4pt; color: {GREY}; margin-top: 7px; line-height: 1.35; }}
@@ -566,6 +568,14 @@ def page_two(d: dict) -> str:
 </section>"""
 
 
+def amount(text: str) -> str:
+    """The price figure. A long one ("₹5,000", India) is set smaller, its currency sign smaller still, so it fits
+    the box; a short one ("$100") stays as it was."""
+    if len(text) > 4 and not text[0].isdigit():
+        return f'<span class="cur">{esc(text[0])}</span>{esc(text[1:])}'
+    return esc(text)
+
+
 def page_one_ads(d: dict) -> str:
     """Ads-first page one: what the ad campaigns do, from what budget, on which platforms, and how we run them."""
     a = d["ads_page"]
@@ -579,7 +589,7 @@ def page_one_ads(d: dict) -> str:
     return f"""<section class="page ads1">{top(d)}
 <div class="af-hero"><div><div class="eyebrow">{esc(a["eyebrow"])}</div>
 <h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p></div>
-<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt">{esc(pr["amount"])}<small>{esc(pr["per"])}</small></div>
+<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt{" long" if len(pr["amount"]) > 4 else ""}">{amount(pr["amount"])}<small>{esc(pr["per"])}</small></div>
 <div class="note">{esc(pr["note"])}</div></div></div>
 <div class="label">{esc(a["channels_label"])}</div>
 <div class="chan">{chans}</div>
