@@ -62,8 +62,8 @@ ATTACH_PDF=no
 
 # Follow-ups: days after the first e-mail (empty = config/outreach.toml: 1,2 = the next day and the day after)
 FOLLOW_UP_DAYS=
-# The alarm: a free healthchecks.io check's ping URL. The robot reports every 15 minutes; when it stops, you get an
-# e-mail (docs/SETUP.md, step 9).
+# The alarm: the robot writes a sign of life to the Sheet every 10 minutes (ROBOT_HEALTH=no switches it off); the
+# watchdog in the Sheet e-mails you when it stops (docs/WATCHDOG.md). Optional: a healthchecks.io ping URL as well.
 HEALTHCHECK_URL=
 
 # 5. The big switch. no = everything is prepared and shown in the Sheet's "Email Preview" tab, nothing is sent.

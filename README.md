@@ -40,8 +40,7 @@ cg status             mailboxes (warm-up, pauses), leads, e-mails, replies
 cg check              test the settings, the Sheet, every mailbox and our own e-mails
 cg preview dental     show the e-mails a dental clinic would get
 cg import             put a ready lead list (clinic-leads-*.zip from the chat, in Download) into the Sheet
-cg set KEY VALUE      one setting without the editor:  cg set NOTIFY_EMAIL you@x.com  (where replies are sent on to),
-                      cg set HEALTHCHECK_URL https://hc-ping.com/...  (the alarm when the robot stops)
+cg set KEY VALUE      one setting without the editor:  cg set NOTIFY_EMAIL you@x.com  (where replies are sent on to)
 cg research           read the doctors' own websites for degrees, experience and hospitals (doctor tables in Download)
 cg leads              find clinics in the next city now, into the Google Sheet
 cg test a@x b@y       spam test: the next first e-mail from every mailbox, only to your own addresses

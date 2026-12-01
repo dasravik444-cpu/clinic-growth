@@ -304,7 +304,7 @@ def test_no_email_offers_reviews_or_makes_medical_claims():
     """One wording goes to every country, and in India a doctor may not ask patients for reviews."""
     o = outreach_config()
     for key in ("dental", "skin", "eye", "fertility_women", "ortho_physio", "doctor", "clinic", "diagnostics", "mind",
-                "ayush", "hearing"):
+                "ayush", "speech"):
         for n in range(12):
             lead = Lead(key=f"k-{key}-{n}", business="Sample Clinic", category_key=key, country="IN", market="in",
                         city="Kolkata", emails=["a@b.com"])
@@ -447,8 +447,8 @@ def test_with_the_pdf_attached_every_text_still_passes_the_check():
 def test_the_wider_audience_gets_its_own_wording():
     """India, 30 Nov 2026: labs, psychologists, homeopathy/ayurveda and hearing clinics are written to as what they are."""
     o = outreach_config()
-    assert [T.category_group(k) for k in ("diagnostics", "mind", "ayush", "hearing")] == \
-        ["diagnostics", "mind", "ayush", "hearing"]
+    assert [T.category_group(k) for k in ("diagnostics", "mind", "ayush", "speech")] == \
+        ["diagnostics", "mind", "ayush", "speech"]
     lab = Lead(key="k-lab", business="Sample Diagnostics", category_key="diagnostics", country="IN", market="in",
                city="Kolkata", emails=["a@b.com"])
     body = T.first_email(lab, o)[1]
@@ -457,3 +457,25 @@ def test_the_wider_audience_gets_its_own_wording():
                               market="in", city="Kolkata", emails=["a@b.com"]), o)[1]
     assert "session" in mind and "no detail in the message" in mind
     assert "WhatsApp, Facebook and Instagram ads" in T.follow_up(lab, o, 1)
+
+
+def test_the_world_robot_s_new_practices_get_their_own_words_and_the_ads_offer():
+    from clinicreach.outreach import config as C
+    from clinicreach.outreach import templates as T
+    from clinicreach.outreach.leads import Lead
+
+    o = C.load(settings={"ROBOT": "intl", "MARKETS": "us", "SENDER_NAME": "Asha", "SENDER_BUSINESS": "B",
+                         "POSTAL_ADDRESS": "1 Road, Town"})
+    for key, group, word in (("aesthetic_wellness", "wellness", "med spas"), ("mental_health", "therapy", "counselling"),
+                             ("holistic", "holistic", "acupuncture"), ("vision_hearing", "hearing", "hearing practices")):
+        assert T.category_group(key) == group
+        lead = Lead(key=f"k-{key}", lead_id="NYC-1", business="Bright Practice", category_key=key, category_label="x",
+                    emails=["a@b.com"], market="us", country="US", city="New York")
+        subject, body = T.first_email(lead, o)
+        assert word in body.lower() and not lint(subject, body, footer=T.context(lead, o)["footer"])
+        assert "Google, Facebook, Instagram and WhatsApp ads" in T.follow_up(lead, o, 1)
+    india = Lead(key="k-in", lead_id="CCU-1", business="Smile Dental", category_key="dental", category_label="x",
+                 emails=["a@b.in"], market="in", country="IN", city="Kolkata")
+    # India (owner, 30 Nov 2026): the ads too, but never the word Google in an Indian e-mail
+    fu = T.follow_up(india, o, 1)
+    assert "WhatsApp, Facebook and Instagram ads" in fu and "google" not in fu.lower()

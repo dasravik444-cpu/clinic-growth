@@ -29,6 +29,7 @@ DEFAULTS: dict = {
         "enabled": True,
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [2, 5],
+        "follow_up_days_intl": [1, 2],      # the world robot (cgw): first e-mail, then the next day and the day after
         # The business's own office hours, in its own time zone.
         "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
@@ -102,6 +103,8 @@ def apply_robot(o: dict, robot: str) -> dict:
         o["tabs"] = {k: v if k in SHARED_TABS or v.endswith(INTL_TAB_SUFFIX) else v + INTL_TAB_SUFFIX
                      for k, v in o["tabs"].items()}
         o["email"]["day_tz"] = o["email"].get("day_tz_intl") or "America/New_York"
+        if o["email"].get("follow_up_days_intl"):
+            o["email"]["follow_up_days"] = list(o["email"]["follow_up_days_intl"])
     return o
 
 

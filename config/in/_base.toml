@@ -52,9 +52,8 @@ refresh_days = 30
 # Members of the health categories that are not practices we sell to.
 exclude_codes = ["optometry", "eyewear_store", "nursing", "home_health_care", "medical_transportation",
                  "blood_and_plasma_donation_center", "health_insurance_office", "ambulance_or_ems_service",
-                 "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center", "public_health_clinic",
-                 "pharmacy", "veterinarian", "hospice",
-                 "prosthetics"]
+                 "abuse_and_addiction_treatment_center", "alcohol_and_drug_treatment_center",
+                 "public_health_clinic", "pharmacy", "veterinarian", "hospice", "prosthetics"]
 
 [enrich]
 website = true
@@ -106,7 +105,7 @@ osm = ['["healthcare"="alternative"]', '["healthcare:speciality"~"homeopathy|ayu
 overture = ["homeopathy", "ayurveda", "naturopathic_medicine"]
 
 [[categories]]
-key = "hearing"
+key = "speech"
 label = "Hearing / Speech clinic"
 queries = ["hearing clinic", "audiologist", "speech therapy"]
 match = ["hearing", "audiolog*", "speech", "ent hearing"]

@@ -108,7 +108,12 @@ def make_runner(cfg, db, world, **kw):
     return r
 
 
-def test_full_cycle_evidence_dedup_and_rerun(tmp_path):
+def test_full_cycle_evidence_dedup_and_rerun(tmp_path, monkeypatch):
+    # no real DNS: whether a real domain of the fixtures accepts mail must not decide the test (it began to on
+    # 1 Dec 2026, when a guessed contact@ for the fixture's real-looking domain appeared)
+    from leadgen.enrich.emails import MXChecker
+
+    monkeypatch.setattr(MXChecker, "has_mx", lambda self, domain: None)
     cfg = make_config()
     db = DB(str(tmp_path / "state.sqlite"))
     world = World()

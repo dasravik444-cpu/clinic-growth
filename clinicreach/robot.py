@@ -36,10 +36,8 @@ ROOT = S.ROOT
 UPDATED, ALREADY_RUNNING = 10, 75      # exit codes of  serve  that android/cg.sh understands
 KEEP_BACKUPS = 7
 # The alarm (the owner, 30 Nov 2026: "make sure we receive a notification ... that our outreach campaign has
-# stopped"). Every PING_EVERY seconds the robot reports to HEALTHCHECK_URL (settings.txt; a free healthchecks.io
-# check): when the reports stop - Termux closed, the tablet off, no internet - that site e-mails the owner. A job that
-# fails FAILS_BEFORE_ALERT times in a row is reported there as failed and e-mailed to NOTIFY_EMAIL as well.
-PING_EVERY = 15 * 60
+# stopped"). The sign of life every 10 minutes is health_beat (the Sheet's watchdog e-mails when it stops; also
+# HEALTHCHECK_URL). A job that fails FAILS_BEFORE_ALERT times in a row is e-mailed to NOTIFY_EMAIL (check_failures).
 FAILS_BEFORE_ALERT = 2
 
 
@@ -74,9 +72,19 @@ def tz_of(settings: dict):
     return get_tz(str(settings.get("ROBOT_TZ") or "Asia/Kolkata"))
 
 
+# The world robot (cgw) searches while no clinic of its countries is open (times in India time, ROBOT_TZ): US offices
+# close by 07:00 India time, UK ones open at 15:00. Two searches a day, then the e-mail hunt (owner, 30 Nov 2026:
+# "make sure we get more leads").
+INTL_TIMES = {"leads": ("07:15", "11:00"), "hunt": ("13:20",)}
+
+
 def job_times(job: Job, settings: dict) -> tuple[str, ...]:
     own = str(settings.get(f"ROBOT_{job.name.upper()}_TIME") or "").strip()
-    return (own,) if own and job.times[0][:6] != "hourly" else job.times
+    if own and job.times[0][:6] != "hourly":
+        return tuple(t.strip() for t in own.split(",") if t.strip())
+    if job.name in INTL_TIMES and S.robot(settings) == "intl":
+        return INTL_TIMES[job.name]
+    return job.times
 
 
 def slots(job: Job, settings: dict, now: float) -> list[float]:
@@ -167,6 +175,37 @@ def beat(st: dict) -> None:
     st["heartbeat"] = int(time.time())
     st["pid"] = os.getpid()
     save_status(st)
+    health_beat(st)
+
+
+_health_thread = None
+
+
+def health_beat(st: dict, *, note: str = "", wait: bool = False) -> None:
+    """Every 10 minutes a sign of life in the Google Sheet (clinicreach/health.py), in the background so a slow
+    network never holds up the robot. A watchdog script in the Sheet e-mails the owner when these stop."""
+    import threading
+
+    from . import health
+
+    global _health_thread
+    now = time.time()
+    if not note and (now - float(st.get("health_at") or 0) < health.HEALTH_EVERY or
+                     (_health_thread is not None and _health_thread.is_alive())):
+        return
+    st["health_at"] = now
+    snapshot = {**st, "jobs": dict(st.get("jobs") or {})}
+
+    def work():
+        try:
+            health.report(snapshot, S.load(), now=now, log=log, note=note)
+        except Exception as exc:  # noqa: BLE001
+            log(f"health: {type(exc).__name__}")
+
+    _health_thread = threading.Thread(target=work, daemon=True)
+    _health_thread.start()
+    if wait:
+        _health_thread.join(timeout=90)
 
 
 def log_path(now: float | None = None) -> Path:
@@ -325,21 +364,6 @@ def robot_name(settings: dict) -> str:
     return "the world robot (cgw)" if S.robot(settings) == "intl" else "the India robot (cg)"
 
 
-def report_alive(st: dict, settings: dict, now: float | None = None, http=_http) -> None:
-    """Tell the outside alarm the robot is alive, at most every PING_EVERY seconds. A failed report is retried at the
-    next turn; the alarm itself notices when reports stop coming."""
-    url = str(settings.get("HEALTHCHECK_URL") or "").strip()
-    now = time.time() if now is None else now
-    if not url or now - float(st.get("ping_tried") or 0) < PING_EVERY:
-        return
-    st["ping_tried"] = now
-    try:
-        http(url)
-        st["ping_ok"] = now
-    except Exception as exc:  # noqa: BLE001 - no internet now: the alarm will notice if it lasts
-        log(f"alarm report failed ({type(exc).__name__}): tried again in {PING_EVERY // 60} minutes")
-
-
 def send_alert(settings: dict, subject: str, body: str) -> bool:
     """One plain e-mail to NOTIFY_EMAIL (else the robot's own mailbox), from the first mailbox that works."""
     from .mail import build_message, open_mailbox
@@ -441,7 +465,6 @@ def serve() -> int:
     while not should_stop():
         settings = S.load()
         beat(st)
-        report_alive(st, settings)
         due = pick_due(time.time(), st, settings)
         if due and run_job(due[0], due[1], settings, st):
             log("robot restarts with the new version")
@@ -449,6 +472,7 @@ def serve() -> int:
         if not due:
             time.sleep(20)
     log("robot stopped (cg off)")
+    health_beat(st, note="off: switched off by hand (cg off / cgw off)", wait=True)
     st["heartbeat"] = 0
     save_status(st)
     return 0
@@ -473,11 +497,12 @@ def timetable_text(now: float | None = None) -> str:
         on = switched_on(job, settings)
         lines.append(f"  {job.title:<22} last: {fmt(rec.get('started'), settings):<10} {str(rec.get('result') or '-')[:60]:<62}"
                      + (f" next: {fmt(next_slot(job, settings, now), settings)}" if on else " SWITCHED OFF in the settings"))
-    if str(settings.get("HEALTHCHECK_URL") or "").strip():
-        lines.append(f"\nOutside alarm: on - last report {fmt(st.get('ping_ok'), settings) if st.get('ping_ok') else 'none yet'}"
-                     " (you get an e-mail if the reports stop)")
+    if S.flag(settings, "ROBOT_HEALTH", True) and str(settings.get("WR_SHEET_ID") or "").strip():
+        lines.append(f"\nAlarm: a sign of life goes to the Sheet's Robot Health tab every 10 minutes (last: "
+                     f"{fmt(st.get('health_at'), settings) if st.get('health_at') else 'none yet'}). The watchdog in the "
+                     "Sheet e-mails you when it stops (set it up once: docs/WATCHDOG.md).")
     else:
-        lines.append("\nOutside alarm: NOT SET - nobody is told if the tablet or Termux stops (docs/SETUP.md, step 9)")
+        lines.append("\nAlarm: OFF - nobody is told if the tablet or Termux stops (ROBOT_HEALTH, docs/WATCHDOG.md)")
     return "\n".join(lines)
 
 

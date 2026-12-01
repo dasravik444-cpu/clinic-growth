@@ -2,4 +2,11 @@
 # Put "#" in front of a line to leave a city out. New cities: config/cities.csv, then scripts/make_markets.py.
 cities = [
   "london",
+  "manchester",
+  "birmingham",
+  "leeds",
+  "glasgow",
+  "liverpool",
+  "bristol",
+  "edinburgh",
 ]

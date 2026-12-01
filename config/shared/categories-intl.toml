@@ -1,0 +1,56 @@
+# Extra kinds of practice for the world robot (cgw, every country except India), added with the ad-campaign service
+# (owner, 30 Nov 2026: "we have a larger, broader audience"). Cash-pay health practices that advertise to find
+# patients. Included by the city files outside India only (scripts/make_markets.py); India's search is unchanged.
+# Codes checked against the 2026-11-18 Overture release for Washington (most with hundreds of places).
+
+[[categories]]
+key = "aesthetic_wellness"
+label = "Med spa / Aesthetics / Weight loss"
+queries = ["med spa", "medical spa", "weight loss clinic", "laser clinic", "aesthetic clinic"]
+match = ["med spa", "medspa", "medical spa", "aesthetic*", "botox", "laser", "weight loss", "wellness", "iv therapy",
+         "hormone", "hair restoration", "body contour*"]
+osm = ['["healthcare"="aesthetics"]', '["beauty"~"medical|aesthetics"]']
+overture = ["medical_spa", "weight_loss_center", "laser_hair_removal", "hair_replacement", "health_spa",
+            "nutrition_service"]
+
+[[categories]]
+key = "mental_health"
+label = "Therapy / Mental health practice"
+queries = ["therapist", "counseling", "psychologist"]
+match = ["therap*", "counsel*", "psycholog*", "psychotherap*", "mental health", "behavioral health", "wellbeing"]
+osm = ['["healthcare"~"psychotherapist|counselling"]']
+overture = ["counseling", "psychology", "psychotherapy", "behavioral_or_mental_health_clinic",
+            "marriage_or_relationship_counseling", "family_counseling", "child_psychiatry"]
+
+[[categories]]
+key = "holistic"
+label = "Chiropractic / Acupuncture / Naturopathy / Massage therapy"
+queries = ["acupuncture", "naturopath", "massage therapist", "chiropractor"]
+match = ["acupunct*", "naturopath*", "massage", "holistic", "integrative", "functional medicine", "chiropract*",
+         "osteopath*"]
+osm = ['["healthcare"="alternative"]', '["healthcare:speciality"~"acupuncture|naturopathy|osteopathy|chiropractic"]']
+overture = ["acupuncture", "naturopathic_medicine", "massage_therapy", "complementary_and_alternative_medicine"]
+
+[[categories]]
+key = "vision_hearing"
+label = "Optometry / Hearing clinic"
+queries = ["optometrist", "audiologist", "hearing clinic"]
+match = ["optometr*", "optician", "audiolog*", "hearing"]
+osm = ['["healthcare"~"optometrist|audiologist"]', '["shop"="hearing_aids"]']
+overture = ["optometry", "audiology", "hearing_aid_store"]
+
+[[categories]]
+key = "specialist_therapy"
+label = "Podiatry / Speech & occupational therapy"
+queries = ["podiatrist", "speech therapist", "occupational therapist"]
+match = ["podiatr*", "foot", "speech", "occupational therap*", "sleep"]
+osm = ['["healthcare"~"podiatrist|speech_therapist|occupational_therapist"]']
+overture = ["podiatry", "speech_therapy", "occupational_therapy", "sleep_medicine"]
+
+[[categories]]
+key = "urgent_care"
+label = "Urgent care clinic"
+queries = ["urgent care"]
+match = ["urgent care", "walk-in", "walk in"]
+osm = ['["healthcare"="clinic"]["urgent_care"="yes"]']
+overture = ["urgent_care_clinic"]

@@ -180,24 +180,14 @@ tablet stays charging on Wi-Fi.
 ## Step 9 - The alarm when the robot stops
 
 The robot keeps itself running, but if Android closes Termux, the tablet switches off or the internet goes, it cannot
-tell you itself. A free outside check does: the robot reports to it every 15 minutes, and when the reports stop, it
-e-mails you.
+tell you itself. So both robots write a sign of life into the Google Sheet's **Robot Health** tab every 10 minutes,
+and a small watchdog script inside the Sheet (it runs on Google's servers) e-mails you when a robot has been silent for
+45 minutes, and again when it is back. Set the watchdog up once, for both robots: **docs/WATCHDOG.md** (5 minutes, in
+Chrome on the tablet).
 
-1. On your phone, open **healthchecks.io**, sign up with your own Gmail (free, no card).
-2. **Add Check**. Name: `Clinic Growth India`. Schedule: Period **1 hour**, Grace Time **1 hour**. Save.
-3. Copy its **ping URL** (it starts with `https://hc-ping.com/`).
-4. On the tablet:
-   ```
-   cg set HEALTHCHECK_URL https://hc-ping.com/paste-yours-here
-   ```
-5. `cg check` now says "outside alarm: the robot reports every 15 minutes".
-
-You then get an e-mail from healthchecks.io within about 2 hours of the robot stopping, whatever the reason, and one
-when it is back. Besides that, the robot e-mails you itself when a job fails twice in a row (with the reason), and the
-tablet shows a notification when Android had closed the robot (it starts it again by itself). If you switch the
-robot off on purpose ( cg off ), the check e-mails you too: that one you can ignore.
-
-For the world robot, make a second check (`Clinic Growth World`) and put its URL in with  `cgw set HEALTHCHECK_URL ...`.
+Besides that, the robot e-mails you itself when a job fails twice in a row (with the reason), and the tablet shows a
+notification when Android had closed a robot (it starts it again by itself) - for that, install the Termux:API app
+and type `pkg install termux-api` once. A robot you switch off on purpose ( cg off ) is not reported.
 
 ## Every day (15 minutes)
 

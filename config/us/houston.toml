@@ -1,0 +1,13 @@
+# Houston (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-houston"
+timezone = "America/Chicago"
+lead_id_prefix = "HOU"
+
+[area]
+name = "Houston"
+aliases = ["Bellaire", "Pasadena TX", "Sugar Land"]
+center = [29.7604, -95.3698]
+radius_km = 25

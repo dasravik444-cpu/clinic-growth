@@ -52,6 +52,14 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   Clients", in this same repository; this session works India. The international clients are worked by the world
   robot (`cgw`), the Indian ones by `cg`. Within one robot, `MAILBOX_n_MARKETS` can still limit a mailbox to some
   markets (empty = every market of that robot); follow-ups come from the mailbox that wrote first.
+- The world robot (`cgw`, owner 30 Nov 2026): sells ad campaigns too, so outside India it also searches med spas,
+  therapy, chiropractic/acupuncture/massage, optometry/hearing, podiatry and urgent care
+  (`config/shared/categories-intl.toml`, own wording in `templates.GROUPS`); 16 US and 8 UK cities; lead search twice a
+  day while no office of its countries is open (`robot.INTL_TIMES`); three e-mails on three days in a row
+  (`follow_up_days_intl = [1, 2]`), the first follow-up offering the ads. It writes a sign of life to the Sheet's
+  "Robot Health" tab every 10 minutes (`clinicreach/health.py`); `scripts/robot_watchdog.gs`, pasted once into the
+  Sheet, e-mails the owner after 45 silent minutes (docs/WATCHDOG.md). The India robot has its own wider audience,
+  follow-ups and the same sign of life (below).
 - First e-mails carry the overview PDF when ATTACH_PDF=yes in that robot's settings.txt (owner, 29 Nov 2026: "You
   need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
   the texts then say it is attached and ask for a call (`cta_attached`). Default no.
@@ -59,10 +67,13 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   [1, 2]`, settings FOLLOW_UP_DAYS overrides), never two to one clinic within 20 hours (`MIN_HOURS_SAME_CLINIC`). The
   India robot also works Saturdays (`days_india`).
 - The wider audience for India (owner, 30 Nov 2026, with ad campaigns): diagnostic centres/labs, psychologists and
-  counselling, homeopathy/ayurveda, hearing/speech clinics. India-only categories in `scripts/make_markets.py`
-  (INDIA_EXTRA, written into config/in/_base.toml); their own wording groups in templates.py. No e-mail says "Google".
-- The alarm: the robot reports to HEALTHCHECK_URL (healthchecks.io) every 15 minutes, e-mails NOTIFY_EMAIL when a job
-  fails twice in a row (`robot.check_failures`), and cg.sh shows a Termux notification when Android closed it.
+  counselling, homeopathy/ayurveda, hearing/speech clinics (keys diagnostics, mind, ayush, speech). India-only
+  categories in `scripts/make_markets.py` (INDIA_EXTRA, written into config/in/_base.toml); their own wording groups
+  in templates.py. No Indian e-mail says "Google"; India's first follow-up mentions the ads (WEBSITE_LINE).
+- The alarm, both robots: a sign of life in the Sheet's "Robot Health" tab every 10 minutes (`clinicreach/health.py`,
+  ROBOT_HEALTH=no switches it off; HEALTHCHECK_URL pinged too), the Sheet's watchdog script e-mails after 45 silent
+  minutes (docs/WATCHDOG.md), the robot e-mails NOTIFY_EMAIL when a job fails twice in a row (`robot.check_failures`),
+  and cg.sh shows a Termux notification when Android closed it.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.

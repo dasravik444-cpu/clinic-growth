@@ -26,3 +26,25 @@ wellington,Wellington,Lower Hutt|Porirua,New Zealand,NZ,-41.2866,174.7756,15,Pac
 dublin,Dublin,Dublin City|Dun Laoghaire|Swords|Tallaght,Ireland,IE,53.3498,-6.2603,15,Europe/Dublin,DUB,check
 abu-dhabi,Abu Dhabi,Khalifa City|Al Reem,United Arab Emirates,AE,24.4539,54.3773,25,Asia/Dubai,AUH,check
 singapore,Singapore,,Singapore,SG,1.3521,103.8198,20,Asia/Singapore,SIN,restricted
+new-york,New York,NYC|Manhattan|Brooklyn|Queens|Bronx|Jersey City,United States,US,40.7128,-74.0060,18,America/New_York,NYC,allowed-with-rules
+los-angeles,Los Angeles,LA|Santa Monica|Beverly Hills|Pasadena|Glendale,United States,US,34.0522,-118.2437,25,America/Los_Angeles,LAX,allowed-with-rules
+chicago,Chicago,Evanston|Oak Park|Cicero,United States,US,41.8781,-87.6298,22,America/Chicago,CHI,allowed-with-rules
+houston,Houston,Bellaire|Pasadena TX|Sugar Land,United States,US,29.7604,-95.3698,25,America/Chicago,HOU,allowed-with-rules
+dallas,Dallas,Plano|Irving|Richardson|Garland,United States,US,32.7767,-96.7970,25,America/Chicago,DFW,allowed-with-rules
+miami,Miami,Miami Beach|Coral Gables|Hialeah|Doral,United States,US,25.7617,-80.1918,20,America/New_York,MIA,allowed-with-rules
+atlanta,Atlanta,Decatur|Sandy Springs|Marietta,United States,US,33.7490,-84.3880,22,America/New_York,ATL,allowed-with-rules
+boston,Boston,Cambridge|Brookline|Somerville|Newton,United States,US,42.3601,-71.0589,18,America/New_York,BOS,allowed-with-rules
+philadelphia,Philadelphia,Camden|Cherry Hill|Upper Darby,United States,US,39.9526,-75.1652,20,America/New_York,PHL,allowed-with-rules
+phoenix,Phoenix,Scottsdale|Tempe|Mesa|Glendale AZ,United States,US,33.4484,-112.0740,25,America/Phoenix,PHX,allowed-with-rules
+san-diego,San Diego,La Jolla|Chula Vista|El Cajon,United States,US,32.7157,-117.1611,22,America/Los_Angeles,SAN,allowed-with-rules
+seattle,Seattle,Bellevue|Redmond|Renton,United States,US,47.6062,-122.3321,20,America/Los_Angeles,SEA,allowed-with-rules
+denver,Denver,Aurora|Lakewood|Englewood,United States,US,39.7392,-104.9903,20,America/Denver,DEN,allowed-with-rules
+austin,Austin,Round Rock|Cedar Park,United States,US,30.2672,-97.7431,20,America/Chicago,AUS,allowed-with-rules
+san-antonio,San Antonio,Alamo Heights,United States,US,29.4241,-98.4936,22,America/Chicago,SAT,allowed-with-rules
+manchester,Manchester,Salford|Stockport|Trafford|Oldham,United Kingdom,GB,53.4808,-2.2426,15,Europe/London,MAN,allowed-with-rules
+birmingham,Birmingham,Solihull|West Bromwich|Sutton Coldfield,United Kingdom,GB,52.4862,-1.8904,15,Europe/London,BHX,allowed-with-rules
+leeds,Leeds,Bradford|Wakefield,United Kingdom,GB,53.8008,-1.5491,15,Europe/London,LBA,allowed-with-rules
+glasgow,Glasgow,Paisley|East Kilbride,United Kingdom,GB,55.8642,-4.2518,15,Europe/London,GLA,allowed-with-rules
+liverpool,Liverpool,Birkenhead|Bootle,United Kingdom,GB,53.4084,-2.9916,12,Europe/London,LPL,allowed-with-rules
+bristol,Bristol,Bath,United Kingdom,GB,51.4545,-2.5879,12,Europe/London,BRS,allowed-with-rules
+edinburgh,Edinburgh,Leith|Musselburgh,United Kingdom,GB,55.9533,-3.1883,12,Europe/London,EDI,allowed-with-rules
