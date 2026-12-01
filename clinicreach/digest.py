@@ -1,0 +1,94 @@
+"""The morning summary: every day at 8:00 (India time) each robot e-mails the owner what the last 24 hours brought
+(owner, 1 Dec 2026: "how many mails were sent, how many of them were delivered, how many of them we got a reply,
+and how many we got positive replies").
+
+It goes to DIGEST_EMAIL in settings.txt, else NOTIFY_EMAIL, from the robot's own mailbox ( cg digest  /  cgw digest
+sends one now; --print only shows it). The numbers come from the robot's own memory (data/outreach.sqlite):
+
+    sent        e-mails the mail server accepted (first e-mails and follow-ups)
+    delivered   sent minus the ones that bounced back. Whether one landed in the inbox or in spam cannot be known
+                without a tracking pixel, and a pixel would send them all to spam.
+    replies     real answers (out-of-office replies are left out): interested, a question or other, not interested
+"""
+from __future__ import annotations
+
+import time
+from datetime import datetime
+
+from . import settings as S
+
+DAY = 86400
+
+
+def numbers(store, since: float, until: float) -> dict:
+    q = store.q
+    sends = q("SELECT step, status, mailbox FROM sends WHERE sent_at>=? AND sent_at<?", (since, until))
+    first = sum(1 for r in sends if r["status"] == "sent" and r["step"] == 1)
+    follow = sum(1 for r in sends if r["status"] == "sent" and r["step"] >= 2)
+    refused = sum(1 for r in sends if r["status"] == "invalid")
+    bounced = sum(1 for r in sends if r["status"] == "bounced")
+    replies = q("SELECT kind FROM replies WHERE received_at>=? AND received_at<?", (since, until))
+    kinds = {k: sum(1 for r in replies if r["kind"] == k) for k in ("positive", "other", "negative")}
+    per_box: dict[str, int] = {}
+    for r in sends:
+        if r["status"] == "sent" and r["step"] >= 1:
+            per_box[r["mailbox"]] = per_box.get(r["mailbox"], 0) + 1
+    sent = first + follow
+    return {"sent": sent, "first": first, "followups": follow, "refused": refused, "bounced": bounced,
+            "delivered": max(0, sent - bounced), "replies": sum(kinds.values()), **kinds, "per_box": per_box}
+
+
+def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
+    from leadgen.util import get_tz
+
+    now = time.time() if now is None else now
+    zone = get_tz(str(settings.get("ROBOT_TZ") or "Asia/Kolkata"))
+    intl = S.robot(settings) == "intl"
+    who = "World robot (cgw)" if intl else "India robot (cg)"
+    n = numbers(store, now - DAY, now)
+    all_time = numbers(store, 0, now)
+    written = store.q("SELECT COUNT(*) AS n FROM threads")[0]["n"]
+    waiting = store.q("SELECT COUNT(*) AS n FROM threads WHERE stage='active' AND next_due IS NOT NULL")[0]["n"]
+
+    def pct(a: int, b: int) -> str:
+        return f" ({100 * a / b:.0f}%)" if b else ""
+
+    day = datetime.fromtimestamp(now, zone).strftime("%a %d %b %Y")
+    lines = [f"{who} - the last 24 hours (to {datetime.fromtimestamp(now, zone):%H:%M} India time, {day})", "",
+             f"E-mails sent:         {n['sent']}   (first e-mails {n['first']}, follow-ups {n['followups']})",
+             f"Delivered:            {n['delivered']}{pct(n['delivered'], n['sent'])}   (sent and not bounced back)",
+             f"Bounced:              {n['bounced'] + n['refused']}",
+             f"Replies:              {n['replies']}{pct(n['replies'], n['first'] or n['sent'])}",
+             f"  interested (yes):   {n['positive']}",
+             f"  question / other:   {n['other']}",
+             f"  not interested:     {n['negative']}", ""]
+    boxes = S.mailboxes(settings)
+    if boxes:
+        lines.append("Per mailbox (sent in 24 hours, state now):")
+        for b in boxes:
+            state = store.box(b.key)
+            paused = float(state.get("paused_until") or 0) > now
+            note = f"PAUSED ({state.get('pause_reason') or 'limit'})" if paused else \
+                f"today's limit {state.get('cap') or '-'}"
+            lines.append(f"  {b.address}: {n['per_box'].get(b.key, 0)} sent, {note}")
+        lines.append("")
+    lines += ["Since the start:",
+              f"  clinics written to {written}, e-mails sent {all_time['sent']}, replies {all_time['replies']} "
+              f"(interested {all_time['positive']}, not interested {all_time['negative']}), "
+              f"bounced {all_time['bounced'] + all_time['refused']}",
+              f"  clinics with a follow-up still to come: {waiting}", ""]
+    if n["positive"] or n["other"]:
+        lines.append("Answer the clinics that replied today, from the mailbox they wrote to (the Replies tab in the "
+                     "Google Sheet lists them).")
+    elif n["sent"] == 0:
+        lines.append(f"Nothing was sent in 24 hours. If that is unexpected, on the tablet type:  "
+                     f"{'cgw' if intl else 'cg'} status")
+    lines += ["", "Inbox or spam cannot be counted (that would need a tracking pixel, which itself sends e-mails "
+              "to spam). Delivered = accepted by the clinic's mail server and not bounced."]
+    subject = (f"Clinic Growth {'World' if intl else 'India'} daily: {n['sent']} sent, {n['replies']} replies, "
+               f"{n['positive']} interested")
+    return subject, "\n".join(lines)
+
+
+def recipient(settings: dict) -> str:
+    return str(settings.get("DIGEST_EMAIL") or settings.get("NOTIFY_EMAIL") or "").strip()

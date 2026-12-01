@@ -578,6 +578,31 @@ def report_data(store, days: int, tz: str, now: float) -> dict:
     return {"days": {d: v for d, v in sorted(per_day.items()) if d >= first}, "total": total, "replies": replies}
 
 
+def cmd_digest(a) -> int:
+    """The last 24 hours in one e-mail to DIGEST_EMAIL / NOTIFY_EMAIL (clinicreach/digest.py)."""
+    from . import digest
+    from .robot import send_alert
+
+    settings = S.load()
+    store = open_store()
+    try:
+        subject, body = digest.build(store, settings)
+    finally:
+        store.close()
+    if a.show:
+        print(subject + "\n\n" + body)
+        return 0
+    to = digest.recipient(settings)
+    if not to:
+        print("No address for the summary: cg set NOTIFY_EMAIL you@gmail.com")
+        return 2
+    if send_alert({**settings, "NOTIFY_EMAIL": to}, subject, body):
+        print(f"Summary sent to {to}: {subject}")
+        return 0
+    print("The summary could not be sent (no working mailbox or no internet).")
+    return 2
+
+
 def cmd_report(a) -> int:
     settings = S.load()
     o = C.load(settings=settings)
@@ -886,7 +911,7 @@ def print_sheet(s: dict) -> None:
 # ---------------------------------------------------------------------------------------------------- brochure
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
             "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF", "FOLLOW_UP_DAYS",
-            "HEALTHCHECK_URL", "ROBOT_HEALTH")
+            "HEALTHCHECK_URL", "ROBOT_HEALTH", "DIGEST_EMAIL", "ROBOT_DIGEST_TIME")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
@@ -1028,6 +1053,8 @@ def build_parser() -> argparse.ArgumentParser:
     hu = sub.add_parser("hunt", help="more e-mail hunting in cities searched before")
     hu.add_argument("--minutes", type=float, default=45.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
+    dg = sub.add_parser("digest", help="the morning summary of the last 24 hours, e-mailed now (the robot: daily 8:00)")
+    dg.add_argument("--print", dest="show", action="store_true", help="only show it, send nothing")
     rp = sub.add_parser("report", help="e-mails per day, bounces, replies")
     rp.add_argument("--days", type=int, default=14)
     rp.add_argument("--limit", type=int, default=30, help="how many replies of each kind to list")
@@ -1086,7 +1113,7 @@ def main(argv=None) -> int:
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
            "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
-           "pdf": cmd_pdf, "clinic": cmd_clinic,
+           "pdf": cmd_pdf, "clinic": cmd_clinic, "digest": cmd_digest,
            "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]
     try:
         if a.cmd in ("emails", "leads", "hunt"):
