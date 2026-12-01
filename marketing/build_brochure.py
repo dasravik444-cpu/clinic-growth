@@ -389,7 +389,8 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .price {{ position: relative; background: {GOLD_XL}; border-radius: 16px; padding: 16px 16px 14px; text-align: center; }}
 .price .from {{ font-size: 8pt; letter-spacing: 2.4px; text-transform: uppercase; color: {GREY}; font-weight: 700; }}
 .price .amt {{ font-family: BSerif; font-weight: 600; font-size: 44pt; line-height: 1; color: {NAVY}; margin-top: 4px; }}
-.price .amt small {{ font-family: BSans; font-size: 11pt; font-weight: 600; color: {GOLD}; margin-left: 3px; }}
+.price .amt small {{ display: block; font-family: BSans; font-size: 11.5pt; font-weight: 600; color: {GOLD};
+                    margin-top: 4px; letter-spacing: 0.5px; }}
 .price .note {{ font-size: 8.4pt; color: {GREY}; margin-top: 7px; line-height: 1.35; }}
 .chan {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }}
 .ch {{ border: 1px solid {LINE}; border-radius: 14px; padding: 10px 12px 10px; background: #fff; }}

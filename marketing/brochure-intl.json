@@ -3,7 +3,7 @@
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-INT-v4",
+ "edition": "CG-INT-v5",
  "headline": "Every call answered. Every follow-up kept.",
  "subline": "A receptionist that answers your clinic's phone and messages day and night, books and reminds every visit, grows your Google reviews, and ad campaigns that bring new patients in.",
  "figures": [
@@ -157,12 +157,12 @@
  "ads_page": {
   "eyebrow": "Ad campaigns for clinics and doctors",
   "headline": "Be the clinic your neighbourhood finds first.",
-  "subline": "We plan, run and look after your ads on Google, Facebook, Instagram and WhatsApp, so people nearby see your clinic and book with you.",
+  "subline": "Your ads on Google, Facebook, Instagram and WhatsApp, run for you: a big boost to your name and trust nearby, and more new patients.",
   "price": {
-   "from": "From as little as",
-   "amount": "$5",
-   "per": "a day",
-   "note": "Your ad budget, paid straight to Google or Meta. You choose the amount and can pause any time."
+   "from": "Ads from just",
+   "amount": "$100",
+   "per": "a month",
+   "note": "About $5 on each day you are open. Paid straight to Google or Meta; pause any time."
   },
   "channels_label": "Where your patients will see you",
   "channels": [
@@ -193,17 +193,17 @@
    {
     "art": "social",
     "title": "Known in your area",
-    "text": "Your name, your doctors and your services in front of the people who live and work nearby."
+    "text": "Thousands of people around you see your clinic, your doctors and your services."
    },
    {
     "art": "approve",
     "title": "Trusted before the visit",
-    "text": "Clear, factual ads: who you are, what you treat, where and when. People book the clinic they know."
+    "text": "Clear, factual ads: who you are, what you treat, where and when."
    },
    {
     "art": "receptionist",
-    "title": "More patients booked",
-    "text": "Every call and message the ads bring is answered day and night, so interest turns into appointments."
+    "title": "More leads and patients",
+    "text": "More enquiries every week, each answered day and night and turned into bookings."
    }
   ],
   "flow_label": "How we run your ads",
@@ -225,7 +225,7 @@
     "text": "a simple monthly report: spend, calls and bookings."
    }
   ],
-  "sources": "Minimum ad budgets are set by Google and Meta and vary by country and goal. Our service is quoted separately. All ads follow your country's rules for health advertising."
+  "sources": "$100 a month = about $5 a day on 20 open days. Minimum budgets are set by Google and Meta. Our service is quoted separately. Ads follow your country's health-advertising rules."
  },
  "auto_page": {
   "eyebrow": "And when they call, everything runs by itself",
