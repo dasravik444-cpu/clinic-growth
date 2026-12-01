@@ -473,7 +473,7 @@ def test_the_world_robot_s_new_practices_get_their_own_words_and_the_ads_offer()
                     emails=["a@b.com"], market="us", country="US", city="New York")
         subject, body = T.first_email(lead, o)
         assert word in body.lower() and not lint(subject, body, footer=T.context(lead, o)["footer"])
-        assert "Google, Facebook, Instagram and WhatsApp ads" in T.follow_up(lead, o, 1)
+        assert "lead-generation ad campaigns on Google, Facebook, Instagram and WhatsApp" in T.follow_up(lead, o, 1)
     india = Lead(key="k-in", lead_id="CCU-1", business="Smile Dental", category_key="dental", category_label="x",
                  emails=["a@b.in"], market="in", country="IN", city="Kolkata")
     # India (owner, 30 Nov 2026): the ads too, but never the word Google in an Indian e-mail
