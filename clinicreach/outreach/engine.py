@@ -57,7 +57,22 @@ PRACTICE_WORDS = re.compile(r"\b(clinics?|dr|doctors?|dental|dentists?|hospitals
                             re.I)
 
 
-def is_shop(name: str) -> bool:
+# Outside India (the world robot) "Optical" and "Surgical" name practices, not shops ("Woodlawn Optical" is an
+# optometrist, "Southwest Surgical Associates" a surgeons' practice), and "The Smile Shop" is a dentist: there a shop
+# word counts only when no practice word of the much wider US/UK list is in the name (checked against the 1 Dec 2026
+# US/UK lead lists).
+SHOP_WORDS_INTL = re.compile(r"\b(mattress(?:es)?|furniture|stores?|shop|mart|pharmacy|pharma|chemists?|druggists?|"
+                             r"traders|trading|distributors?|wholesale|enterprises?|agency|agencies|supplies|suppliers?|"
+                             r"equipments?)\b", re.I)
+PRACTICE_WORDS_INTL = re.compile(PRACTICE_WORDS.pattern[:-3] + r"|associates|group|institute|specialists?|surg\w*|"
+                                 r"dentistry|smiles?|tooth|teeth|orthodont\w*|chiropract\w*|med ?spa|aesthetic\w*|"
+                                 r"skin|derm\w*|eyes?|vision|optometr\w*|ivf|fertility|podiatr\w*|acupunct\w*|massage|"
+                                 r"counsel\w*|psych\w*|md|dds|dmd|pc|pllc)\b", re.I)
+
+
+def is_shop(name: str, country: str = "IN") -> bool:
+    if (country or "IN").upper() != "IN":
+        return bool(SHOP_WORDS_INTL.search(name or "")) and not PRACTICE_WORDS_INTL.search(name or "")
     return bool(SHOP_WORDS.search(name or "")) and not PRACTICE_WORDS.search(name or "")
 
 
@@ -277,7 +292,7 @@ class Engine:
         skip = set(self.o["email"].get("exclude_categories") or [])
         rosters = SL.roster_domains([{"Business Name": ld.business, "Website": ld.website} for ld in self.leads])
         kept = [ld for ld in self.leads if ld.category_key not in skip and SL.domain(ld.website) not in rosters
-                and not is_shop(ld.business)]
+                and not is_shop(ld.business, ld.country)]
         self.stats["not_a_practice"] = self.stats.get("not_a_practice", 0) + len(self.leads) - len(kept)
         self.leads = kept
 

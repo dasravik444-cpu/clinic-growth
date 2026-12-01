@@ -539,3 +539,15 @@ def test_1_dec_2026_shops_are_not_written_to_bounces_brake_early_and_held_alerts
     alert = [m for _, m in mb.sent[before:] if str(m["To"]) == "owner@example.org"]
     assert len(alert) == 1 and "Held back while the mailbox could not send" in body_text(alert[0])
     assert "Gmail's daily limit" in body_text(alert[0]) and store.get("pending_alerts", []) == []
+
+
+def test_outside_india_optical_surgical_and_smile_shop_are_practices_and_real_shops_still_go():
+    from clinicreach.outreach.engine import is_shop
+
+    for practice in ("Woodlawn Optical", "Southwest Surgical Associates", "The Smile Shop Miami", "Skin Shop medSpa",
+                     "Get Aligned The Chiropractic Shop", "Surgical Eye Experts", "Tooth Shop Dentistry"):
+        assert not is_shop(practice, "US"), practice
+    for shop in ("Rock N Roll It Smoke and Vape Shop", "J&D Medical Supplies", "Healthy Leslie -Herbalife Distributor",
+                 "Springfit Mattress Store"):
+        assert is_shop(shop, "US"), shop
+    assert is_shop("City Opticals") and is_shop("City Opticals", "IN")              # India's rule is unchanged
