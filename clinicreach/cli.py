@@ -261,6 +261,18 @@ def cmd_check(_a) -> int:
     line(pdf.is_file(), f"overview PDF ({edition} edition) for {who}: "
          + ((("your copy from  cg pdf " if own else "the copy without your phone and e-mail ( cg pdf  puts yours in place)"))
             if pdf.is_file() else f"{pdf.name} is missing"), warn=True)
+    wait = int(o["email"].get("attach_after_days") or 0)
+    if o["email"].get("attach_overview") and wait and outreach_db().exists():
+        store = open_store()
+        try:
+            for b in [b for b in S.mailboxes(settings) if not b.problem()]:
+                row = store.one("SELECT COUNT(DISTINCT day) FROM sends WHERE mailbox=? AND status='sent'", (b.key,))
+                days = int(row[0] or 0) if row else 0
+                if days < wait:
+                    print(f"     {b.address}: first e-mails WITHOUT the PDF (they offer it) until it has sent on {wait} "
+                          f"days ({days} so far): a new Gmail's attachments go to spam")
+        finally:
+            store.close()
     print("\nAll good." if ok else "\nFix the lines marked [!!] (cg settings), then run  cg check  again.")
     return 0 if ok else 1
 

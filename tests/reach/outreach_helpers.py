@@ -128,6 +128,8 @@ def status_of(session: FakeSheetsSession, leads_tab: str, lead_id: str) -> str:
 
 def outreach_config(**overrides) -> dict:
     o = C._merge(C.DEFAULTS, {"mode": "live", "sender": SENDER, **overrides})
+    if "attach_after_days" not in (overrides.get("email") or {}):
+        o["email"]["attach_after_days"] = 0     # the pretend mailboxes are old enough to attach (own test below)
     C.validate(o)
     return o
 

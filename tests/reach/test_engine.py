@@ -599,3 +599,31 @@ def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_the
         assert follow
         for addr, m in follow:
             assert first_from[str(m["To"])] == addr and not list(m.iter_attachments())
+
+
+def test_a_new_mailbox_offers_the_pdf_until_it_has_sent_on_enough_days(tmp_path, monkeypatch):
+    """Owner, 1 Dec 2026: the new Gmail's e-mail landed in spam. A mailbox sends its first e-mails without the PDF
+    until it has sent on attach_after_days days; they offer it instead, and so do its follow-ups."""
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "brochure-intl.pdf").write_bytes(b"%PDF-1.4 intl")
+    o = outreach_config()
+    o["email"].update(attach_overview=True, attach_after_days=2, follow_up_days=[1, 2])
+    clock = Clock("2026-11-10 10:00")
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(6)
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=1).run()
+    first = mb.sent[-1][1]
+    assert not list(first.iter_attachments()) and "attached" not in body_text(first)
+    clock.set("2026-11-11 12:00")                       # next day: the follow-up offers it too, and a second day sent
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=2).run()
+    follow = next(m for _, m in mb.sent if str(m["Subject"]).startswith("Re:"))
+    assert not list(follow.iter_attachments()) and "attached" not in body_text(follow)
+    clock.set("2026-11-12 14:00")                       # two sending days behind it: first e-mails carry the PDF
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=3).run()
+    news = [m for _, m in mb.sent if not str(m["Subject"]).startswith("Re:")]
+    assert [p.get_filename() for p in news[-1].iter_attachments()] == ["Aurenflow-overview.pdf"]
+    assert "attached" in body_text(news[-1])
+    from clinicreach.outreach import config as C
+    assert C.load(settings={"ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0

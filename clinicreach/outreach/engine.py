@@ -664,13 +664,30 @@ class Engine:
                     market=t["market"] or "", country=market.country if market else "US",
                     tz=market.tz_of(t["lead_id"] or "") if market else "")
 
+    def _sending_days(self, box_key: str) -> int:
+        row = self.store.one("SELECT COUNT(DISTINCT day) FROM sends WHERE mailbox=? AND status='sent'", (box_key,))
+        return int(row[0] or 0) if row else 0
+
+    def _plain_first(self, box_key: str) -> bool:
+        """ATTACH_PDF is on, but this mailbox is too new to send attachments to strangers (attach_after_days)."""
+        e = self.o["email"]
+        return bool(e.get("attach_overview")) and self._sending_days(box_key) < int(e.get("attach_after_days") or 0)
+
+    def _texts_for(self, plain: bool) -> dict:
+        """The outreach config as the texts should see it: without the PDF, they offer it instead of saying it is
+        attached."""
+        return {**self.o, "email": {**self.o["email"], "attach_overview": False}} if plain else self.o
+
     def _compose(self, item: Item):
         box = self._box(item.box)
         name = (box.name if box else "") or self.o["sender"]["name"]
         addr = box.address if box else item.box
         if item.kind == "new":
-            subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
-            if self.o["email"].get("attach_overview"):
+            plain = self._plain_first(box.key if box else item.box)
+            subject, body = T.first_email(item.lead, self._texts_for(plain), mailbox_name=name)
+            if plain:
+                attach = None
+            elif self.o["email"].get("attach_overview"):
                 # the overview of this lead's own edition: India's for India, the international one elsewhere
                 pdf = overview_pdf(self.o, item.lead.market)
                 if pdf is None:
@@ -689,7 +706,8 @@ class Engine:
         ids = self.store.msgids(t)
         subject = t["subject"] if (t["subject"] or "").lower().startswith("re:") else f"Re: {t['subject']}"
         return build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject,
-                             body=T.follow_up(item.lead, self.o, item.step - 1, mailbox_name=name),
+                             body=T.follow_up(item.lead, self._texts_for(bool(self.store.get(f"plain:{item.email}"))),
+                                              item.step - 1, mailbox_name=name),
                              in_reply_to=ids[-1] if ids else "", references=ids)
 
     # ------------------------------------------------------------------ e-mail: sending
@@ -783,6 +801,9 @@ class Engine:
         msgid = res.msgid or msg["Message-ID"]
         fu = self.o["email"]["follow_up_days"]
         with self.store.tx():
+            if item.kind == "new" and self.o["email"].get("attach_overview") and \
+                    not any(part.get_filename() for part in msg.walk()):
+                self.store.set(f"plain:{addr}", 1)      # sent without the PDF: its follow-ups offer it
             self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status,error) "
                                     "VALUES(?,?,?,?,?,?,?,?,?)",
                                     (addr, lead.key, item.box, item.step, msgid, now, day, res.status,

@@ -44,6 +44,10 @@ DEFAULTS: dict = {
         # ATTACH_PDF=yes in settings.txt: every first e-mail carries the overview of the lead's own edition (India or
         # international), the owner's copy from  cg pdf  first. The texts then say it is attached and ask for a call.
         "attach_overview": False,
+        # A new mailbox sends its first e-mails WITHOUT the PDF until it has sent on this many days (owner, 1 Dec 2026:
+        # the new Gmail's test landed in spam; an attachment from an unknown new sender is a strong spam signal). They
+        # offer the overview instead; a "yes" gets it at once. settings.txt ATTACH_AFTER_DAYS overrides (0 = always).
+        "attach_after_days": 7,
         "boost_categories": [],
         "exclude_categories": ["hospital"],   # found for the consultant search, never written to
     },
@@ -188,6 +192,8 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
                 raise OutreachConfigError("FOLLOW_UP_DAYS in settings.txt: whole days, e.g. 1,2") from None
         if settings.get("ATTACH_PDF"):
             o["email"]["attach_overview"] = S.flag(settings, "ATTACH_PDF", False)
+        if str(settings.get("ATTACH_AFTER_DAYS") or "").strip().isdigit():
+            o["email"]["attach_after_days"] = int(str(settings["ATTACH_AFTER_DAYS"]).strip())
     apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))
     validate(o)
     return o
