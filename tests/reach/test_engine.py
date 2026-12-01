@@ -551,3 +551,51 @@ def test_outside_india_optical_surgical_and_smile_shop_are_practices_and_real_sh
                  "Springfit Mattress Store"):
         assert is_shop(shop, "US"), shop
     assert is_shop("City Opticals") and is_shop("City Opticals", "IN")              # India's rule is unchanged
+
+
+def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_their_own_follow_ups(tmp_path,
+                                                                                                    monkeypatch):
+    """The owner, 1 Dec 2026, adding a second Gmail to the India robot: each mailbox writes to its own set of clinics
+    (never the same clinic from both), every first e-mail carries the PDF, follow-ups come from the mailbox that wrote
+    first. A new mailbox capped with MAILBOX_2_MAX_PER_DAY sends no more than that; the other one still fills its day."""
+    import outreach_helpers
+
+    from clinicreach.outreach import config as C
+
+    monkeypatch.setitem(outreach_helpers._MARKETS, "in", C.load_market("in"))
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 india own copy")
+    o = outreach_config()
+    o["email"]["attach_overview"] = True
+    o["email"]["follow_up_days"] = [1, 2]          # as in config/outreach.toml
+    owner = "owner@example.org"
+
+    def firsts(mb):
+        return [m for _, m in mb.sent if str(m["To"]) != owner and not str(m["Subject"]).startswith("Re: ")]
+
+    for cap2 in (0, 20):
+        clock = Clock()
+        a, b = FakeMailbox("sender1@gmail.com", clock=clock), FakeMailbox("sender2@gmail.com", clock=clock)
+        boxes, mailers = [box(1), box(2, max_per_day=cap2)], {a.address: a, b.address: b}
+        store = Store(str(tmp_path / f"o{cap2}.sqlite"))
+        leads = make_leads(400, prefix="CCU", tz="Asia/Kolkata", market="in", country="IN", city="Kolkata")
+        kw = dict(leads=leads, codes=("in",), o=o, tz="Asia/Kolkata")
+        run_day(store, clock, boxes, mailers, "2026-11-10", **kw)
+        to_a, to_b = [str(m["To"]) for m in firsts(a)], [str(m["To"]) for m in firsts(b)]
+        assert to_a and to_b and not set(to_a) & set(to_b)                # two sets of clinics, nobody twice
+        assert len(set(to_a)) == len(to_a) and len(set(to_b)) == len(to_b)
+        if cap2:
+            assert len(to_b) <= cap2 < len(to_a)                          # the capped one stops, the other goes on
+        else:
+            assert abs(len(to_a) - len(to_b)) <= 1                        # equal mailboxes: an even split
+        for m in firsts(a) + firsts(b):
+            files = [(p.get_filename(), p.get_payload(decode=True)) for p in m.iter_attachments()]
+            assert files == [("Aurenflow-overview.pdf", b"%PDF-1.4 india own copy")]
+        run_day(store, clock, boxes, mailers, "2026-11-11", **kw)          # the next day: follow-up 1 and new clinics
+        first_from = {str(m["To"]): mb.address for mb in (a, b) for m in firsts(mb)}
+        assert len(first_from) == len(firsts(a)) + len(firsts(b))          # still nobody written to by both
+        follow = [(mb.address, m) for mb in (a, b) for _, m in mb.sent if str(m["Subject"]).startswith("Re: ")]
+        assert follow
+        for addr, m in follow:
+            assert first_from[str(m["To"])] == addr and not list(m.iter_attachments())

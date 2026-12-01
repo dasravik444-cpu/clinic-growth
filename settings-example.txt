@@ -49,6 +49,11 @@ OUTLOOK_CLIENT_ID=
 #      MAILBOX_1_MARKETS=in
 #      MAILBOX_2_MARKETS=us,gb,ca,au,nz,ie
 #    Follow-ups and answers always come from the mailbox that wrote first.
+#    Each clinic is written to by ONE mailbox only: every new clinic goes to the mailbox with the most room left
+#    that day, so two mailboxes write to two different sets of clinics (twice as many, never the same one twice).
+#    A brand-new Gmail: keep its first week small, or Gmail stops it for a day (it did at 22 e-mails), e.g.
+#      MAILBOX_2_MAX_PER_DAY=20
+#    and delete that line after a week without problems.
 
 # 4. Which countries. Two robots: cg works India only (in), cgw every other country (us, gb, ...). A country of the
 #    other robot is left out here, with a note in  cg check . Both use the same Google Sheet (WR_SHEET_ID).
