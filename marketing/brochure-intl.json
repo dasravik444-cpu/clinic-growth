@@ -1,9 +1,9 @@
 {
- "_comment": "International edition of the overview PDF (marketing/brochure-intl.pdf): every market except India. Change the words here, then: python marketing/build_brochure.py --all.",
+ "_comment": "International edition of the overview PDF (marketing/brochure-intl.pdf): every market except India. Layout 'ads-first' (owner, 1 Dec 2026): page 1 the ad campaigns (ads_page), page 2 the automation (auto_page), steps, promises and the contact. Change the words here, then: python marketing/build_brochure.py --edition intl.",
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-INT-v3",
+ "edition": "CG-INT-v4",
  "headline": "Every call answered. Every follow-up kept.",
  "subline": "A receptionist that answers your clinic's phone and messages day and night, books and reminds every visit, grows your Google reviews, and ad campaigns that bring new patients in.",
  "figures": [
@@ -88,27 +88,27 @@
  "industries": [
   {
    "icon": "tooth",
-   "label": "Dental clinics"
+   "label": "Dental practices"
   },
   {
    "icon": "sparkle",
-   "label": "Skin & cosmetic clinics"
-  },
-  {
-   "icon": "eye",
-   "label": "Eye clinics"
-  },
-  {
-   "icon": "care",
-   "label": "Women's health & fertility"
+   "label": "Med spas & skin clinics"
   },
   {
    "icon": "bone",
-   "label": "Orthopaedics & physio"
+   "label": "Chiropractic & physio"
+  },
+  {
+   "icon": "eye",
+   "label": "Eye, optometry & hearing"
+  },
+  {
+   "icon": "care",
+   "label": "Therapy & women's health"
   },
   {
    "icon": "stethoscope",
-   "label": "Doctors with their own clinic"
+   "label": "Doctors & family practices"
   }
  ],
  "promises": [
@@ -116,8 +116,8 @@
   "Your patients' data stays yours",
   "Fully within Google's review rules"
  ],
- "cta_title": "Hear it answer as your clinic.",
- "cta_text": "A 15-minute call: you speak to the receptionist as a patient would and see the messages your patients would get. No obligation.",
+ "cta_title": "Let's grow your clinic.",
+ "cta_text": "A 15-minute call: we show you your ad plan and let you speak to the receptionist as a patient would. No obligation.",
  "contact_fallback": "Simply reply to our e-mail",
  "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025.",
  "ads": {
@@ -152,5 +152,119 @@
     "all": true
    }
   ]
+ },
+ "layout": "ads-first",
+ "ads_page": {
+  "eyebrow": "Ad campaigns for clinics and doctors",
+  "headline": "Be the clinic your neighbourhood finds first.",
+  "subline": "We plan, run and look after your ads on Google, Facebook, Instagram and WhatsApp, so people nearby see your clinic and book with you.",
+  "price": {
+   "from": "From as little as",
+   "amount": "$5",
+   "per": "a day",
+   "note": "Your ad budget, paid straight to Google or Meta. You choose the amount and can pause any time."
+  },
+  "channels_label": "Where your patients will see you",
+  "channels": [
+   {
+    "icon": "search",
+    "name": "Google Search & Maps",
+    "text": "At the top when someone nearby searches for the care you give."
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram",
+    "text": "Your clinic in the feeds of people who live around you."
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp",
+    "text": "One tap on the ad opens a chat with your clinic to book."
+   },
+   {
+    "icon": "play",
+    "name": "YouTube",
+    "text": "Short videos about your clinic, shown in your area."
+   }
+  ],
+  "any_platform": "Or any other platform you want: we run it there too.",
+  "benefits_label": "What it does for your clinic",
+  "benefits": [
+   {
+    "art": "social",
+    "title": "Known in your area",
+    "text": "Your name, your doctors and your services in front of the people who live and work nearby."
+   },
+   {
+    "art": "approve",
+    "title": "Trusted before the visit",
+    "text": "Clear, factual ads: who you are, what you treat, where and when. People book the clinic they know."
+   },
+   {
+    "art": "receptionist",
+    "title": "More patients booked",
+    "text": "Every call and message the ads bring is answered day and night, so interest turns into appointments."
+   }
+  ],
+  "flow_label": "How we run your ads",
+  "flow": [
+   {
+    "title": "We plan",
+    "text": "who to reach, how far around you, and the budget."
+   },
+   {
+    "title": "You approve",
+    "text": "every ad before it goes live."
+   },
+   {
+    "title": "We run it",
+    "text": "and adjust it every week to get more from each dollar."
+   },
+   {
+    "title": "You see it",
+    "text": "a simple monthly report: spend, calls and bookings."
+   }
+  ],
+  "sources": "Minimum ad budgets are set by Google and Meta and vary by country and goal. Our service is quoted separately. All ads follow your country's rules for health advertising."
+ },
+ "auto_page": {
+  "eyebrow": "And when they call, everything runs by itself",
+  "headline": "Every call answered. Every follow-up kept.",
+  "subline": "The people your ads bring in reach a clinic that always answers, reminds and follows up, with no extra work for your front desk.",
+  "services_label": "What we set up for you",
+  "services": [
+   {
+    "art": "receptionist",
+    "title": "A receptionist when you're closed",
+    "text": "An agent that answers calls in the evenings, at night and on holidays, and books the visit."
+   },
+   {
+    "art": "followup",
+    "title": "Follow-ups on WhatsApp & social",
+    "text": "Messages on WhatsApp, Instagram and Facebook answered, and every enquiry followed up."
+   },
+   {
+    "art": "reminder",
+    "title": "Appointment reminders",
+    "text": "Fewer no-shows, and a new time for anyone who missed."
+   },
+   {
+    "art": "reviews",
+    "title": "More Google reviews",
+    "text": "Every patient asked the same way, within Google's rules."
+   },
+   {
+    "art": "website",
+    "title": "A website that books",
+    "text": "Doctors, timings, location and a booking button. Built and looked after for you."
+   },
+   {
+    "art": "sheet",
+    "title": "A sheet every morning",
+    "text": "Patients seen, no-shows, follow-ups due, calls caught."
+   }
+  ],
+  "show_steps": false,
+  "show_industries": true
  }
 }

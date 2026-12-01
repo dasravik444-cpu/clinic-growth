@@ -378,7 +378,58 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .growline .art svg {{ height: 0.6in; width: auto; }}
 .growline b {{ font-family: BSerif; font-weight: 600; font-size: 12.5pt; color: #fff; }}
 .growline p {{ color: #C9D3E2; font-size: 9pt; margin-top: 2px; line-height: 1.35; }}
-.foot .s {{ text-transform: none; letter-spacing: 0; font-size: 7.2pt; }}
+/* ---- the ads-first layout (international edition v4, owner 1 Dec 2026): page 1 the ad campaigns, page 2 the
+   automation. Its own classes only, so the India edition is unchanged. */
+.af-hero {{ margin-top: 0.16in; background: {NAVY}; border-radius: 20px; padding: 18px 26px 18px; position: relative;
+            overflow: hidden; display: grid; grid-template-columns: 1fr 2.15in; gap: 22px; align-items: center; }}
+.af-hero::before {{ content: ""; position: absolute; right: -80px; top: -90px; width: 260px; height: 260px;
+                    border-radius: 50%; border: 1.5px solid rgba(176, 141, 87, .4); }}
+.af-hero h1 {{ font-size: 28pt; margin-top: 8px; max-width: none; }}
+.af-hero .sub {{ font-size: 10.8pt; margin-top: 10px; max-width: none; }}
+.price {{ position: relative; background: {GOLD_XL}; border-radius: 16px; padding: 16px 16px 14px; text-align: center; }}
+.price .from {{ font-size: 8pt; letter-spacing: 2.4px; text-transform: uppercase; color: {GREY}; font-weight: 700; }}
+.price .amt {{ font-family: BSerif; font-weight: 600; font-size: 44pt; line-height: 1; color: {NAVY}; margin-top: 4px; }}
+.price .amt small {{ font-family: BSans; font-size: 11pt; font-weight: 600; color: {GOLD}; margin-left: 3px; }}
+.price .note {{ font-size: 8.4pt; color: {GREY}; margin-top: 7px; line-height: 1.35; }}
+.chan {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }}
+.ch {{ border: 1px solid {LINE}; border-radius: 14px; padding: 10px 12px 10px; background: #fff; }}
+.ch .i {{ width: 36px; height: 36px; border-radius: 50%; background: {NAVY}; display: flex; align-items: center;
+          justify-content: center; }}
+.ch b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 12.4pt; color: {NAVY}; margin-top: 7px;
+         line-height: 1.15; }}
+.ch p {{ font-size: 9pt; color: {GREY}; margin-top: 4px; line-height: 1.35; }}
+.anyp {{ margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 9.6pt; color: {NAVY};
+         font-weight: 600; }}
+.anyp span.i {{ width: 24px; height: 24px; border-radius: 50%; background: {GOLD}; display: flex; align-items: center;
+                justify-content: center; flex: none; }}
+.ben {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }}
+.ben .b {{ background: {IVORY}; border-radius: 16px; overflow: hidden; }}
+.ben .b .art {{ height: 0.8in; display: flex; align-items: center; justify-content: center; }}
+.ben .b .art svg {{ height: 0.78in; width: auto; }}
+.ben .b .t {{ padding: 0 14px 11px; }}
+.ben .b b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 14pt; color: {NAVY}; line-height: 1.15; }}
+.ben .b p {{ font-size: 9.5pt; color: {GREY}; margin-top: 4px; line-height: 1.38; }}
+.flow {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid {LINE}; border-radius: 14px;
+         overflow: hidden; }}
+.flow div {{ padding: 8px 12px; font-size: 9pt; color: {INK}; line-height: 1.35; }}
+.flow div + div {{ border-left: 1px solid {LINE}; }}
+.flow em {{ display: block; font-family: BSerif; font-style: italic; color: {GOLD}; font-size: 13pt; }}
+.flow b {{ color: {NAVY}; }}
+.af2-head {{ margin-top: 0.16in; }}
+.ads1 .label {{ margin: 0.19in 0 10px; }}
+.af2-head h2 {{ font-family: BSerif; font-weight: 500; font-size: 25pt; line-height: 1.1; color: {NAVY}; }}
+.af2-head h2 em {{ color: {GOLD}; }}
+.af2-head p {{ font-size: 10.6pt; color: {GREY}; margin-top: 7px; max-width: 6.6in; }}
+.steps.short .step .art {{ height: 1.05in; }}
+.with-ads .ind {{ padding: 7px 12px; }}
+.with-ads .cta {{ padding: 20px 28px; }}
+.with-ads .af2-head + .label + .grid .tile .art {{ height: 0.64in; }}
+.with-ads .af2-head + .label + .grid .tile .art svg {{ height: 0.6in; }}
+.steps.short .step .art svg {{ height: 0.86in; margin-top: 6px; }}
+.steps.short .step b {{ font-size: 11.6pt; margin-top: 8px; }}
+.steps.short .step p {{ font-size: 9.2pt; }}
+.foot .s {{ text-transform: none; letter-spacing: 0; font-size: 7.2pt; max-width: 6.4in; }}
+.foot span:last-child {{ white-space: nowrap; }}
 .label {{ display: flex; align-items: center; gap: 12px; margin: 0.24in 0 12px; font-size: 8pt; letter-spacing: 2.6px;
           text-transform: uppercase; color: {GOLD}; font-weight: 700; }}
 .label::after {{ content: ""; flex: 1; height: 1px; background: {LINE}; }}
@@ -514,10 +565,61 @@ def page_two(d: dict) -> str:
 </section>"""
 
 
+def page_one_ads(d: dict) -> str:
+    """Ads-first page one: what the ad campaigns do, from what budget, on which platforms, and how we run them."""
+    a = d["ads_page"]
+    chans = "".join(f'<div class="ch"><span class="i">{icon(c["icon"], 19, "#fff", 1.9)}</span><b>{esc(c["name"])}</b>'
+                    f'<p>{esc(c["text"])}</p></div>' for c in a["channels"])
+    bens = "".join(f'<div class="b"><div class="art">{ART[b["art"]]()}</div><div class="t"><b>{esc(b["title"])}</b>'
+                   f'<p>{esc(b["text"])}</p></div></div>' for b in a["benefits"])
+    flow = "".join(f'<div><em>0{i}</em><b>{esc(f["title"])}</b> {esc(f["text"])}</div>'
+                   for i, f in enumerate(a["flow"], start=1))
+    pr = a["price"]
+    return f"""<section class="page ads1">{top(d)}
+<div class="af-hero"><div><div class="eyebrow">{esc(a["eyebrow"])}</div>
+<h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p></div>
+<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt">{esc(pr["amount"])}<small>{esc(pr["per"])}</small></div>
+<div class="note">{esc(pr["note"])}</div></div></div>
+<div class="label">{esc(a["channels_label"])}</div>
+<div class="chan">{chans}</div>
+<div class="anyp"><span class="i">{icon("plus", 15, "#fff", 2.2)}</span>{esc(a["any_platform"])}</div>
+<div class="label">{esc(a["benefits_label"])}</div>
+<div class="ben">{bens}</div>
+<div class="label">{esc(a["flow_label"])}</div>
+<div class="flow">{flow}</div>
+<div class="foot" style="margin-top:auto;padding-top:12px"><span class="s">{esc(a["sources"])}</span><span>1 / 2</span></div>
+</section>"""
+
+
+def page_two_auto(d: dict) -> str:
+    """Ads-first page two: the automation that turns the people the ads bring into kept appointments, then the
+    contact."""
+    p2 = d["auto_page"]
+    tiles = "".join(f'<div class="tile"><div class="art">{ART[s["art"]]()}</div><b>{esc(s["title"])}</b>'
+                    f'<p>{esc(s["text"])}</p></div>' for s in p2["services"])
+    steps = "".join(f'<div class="step"><div class="art"><span class="n">0{i}</span>{ART[s["art"]]()}</div>'
+                    f'<b>{esc(s["title"])}</b><p>{esc(s["text"])}</p></div>' for i, s in enumerate(d["steps"], start=1))
+    promise = "".join(f'<div>{icon("check", 20, GOLD, 2.4)}<span>{esc(x)}</span></div>' for x in d["promises"])
+    inds = "".join(f'<div class="ind"><span class="i">{icon(x["icon"], 19, NAVY, 1.6)}</span>{esc(x["label"])}</div>'
+                   for x in d["industries"])
+    return f"""<section class="page with-ads">{top(d)}
+<div class="af2-head"><div class="eyebrow" style="color:{GOLD}">{esc(p2["eyebrow"])}</div>
+<h2>{headline(p2["headline"])}</h2><p>{esc(p2["subline"])}</p></div>
+<div class="label">{esc(p2["services_label"])}</div>
+<div class="grid">{tiles}</div>
+{f'<div class="label">How it works</div><div class="steps short">{steps}</div>' if p2.get("show_steps") else ""}
+{f'<div class="label">Made for</div><div class="inds">{inds}</div>' if p2.get("show_industries") else ""}
+<div class="promise" style="margin:0.18in 0 0.1in">{promise}</div>
+<div class="cta"><div><h2>{esc(d["cta_title"])}</h2><p>{esc(d["cta_text"])}</p></div>{contact_html(d, light=True)}</div>
+<div class="foot"><span>{esc(d["brand"])} · {esc(d["tagline"])}</span><span>2 / 2</span></div>
+</section>"""
+
+
 def build_html(d: dict) -> str:
     title = f"{d['brand']} overview, edition {d.get('edition', '')}"
+    pages = page_one_ads(d) + page_two_auto(d) if d.get("layout") == "ads-first" else page_one(d) + page_two(d)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
-            f"<style>{fonts_css()}\n{CSS}</style></head><body>{page_one(d)}{page_two(d)}</body></html>")
+            f"<style>{fonts_css()}\n{CSS}</style></head><body>{pages}</body></html>")
 
 
 NODE = """
