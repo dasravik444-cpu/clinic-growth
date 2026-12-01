@@ -206,7 +206,6 @@ and type `pkg install termux-api` once. A robot you switch off on purpose ( cg o
 | 18:30 | lead search: the next half of a city, about 2 hours, then the e-mail hunt |
 | 21:15 | more e-mail hunting in earlier cities |
 | 07:30, 07:45 | newest version (kept only if it starts cleanly); backup of the memory |
-| 08:00 | the daily summary e-mail to you (NOTIFY_EMAIL): the last 24 hours - e-mails sent, delivered (not bounced), replies, interested - and who to answer first |
 
 ## If something is wrong
 

@@ -19,7 +19,6 @@
     clinic ...            the service for a clinic that signed: messages to its own patients
                           (demo | new | list | preview | run | sheet | report | stop)
     pdf                   use your own copies of the overview PDFs (saved in the Download folder)
-    summary [--send]      the last 24 hours: e-mails sent and delivered, replies, the interested ones
     set KEY VALUE         one setting without the editor, e.g.  set NOTIFY_EMAIL you@x.com  or  set LIVE yes
     research [FILE ...]   read the doctors' own websites for degrees, experience and hospitals (doctor tables
                           doctors-*.xlsx from Claude, in Download) into doctors-...-researched.xlsx
@@ -625,30 +624,6 @@ def cmd_report(a) -> int:
     return 0
 
 
-def cmd_summary(a) -> int:
-    """The last 24 hours: e-mails sent and delivered, replies, the interested ones. --send e-mails it to NOTIFY_EMAIL
-    (the robot does that every morning at 8)."""
-    from . import robot
-    from . import summary as SM
-
-    settings = S.load()
-    o = C.load(settings=settings)
-    store = open_store()
-    try:
-        subject, body = SM.build(store, settings, o, status=robot.load_status())
-    finally:
-        store.close()
-    print(subject + "\n\n" + body)
-    if not a.send:
-        return 0
-    to = str(settings.get("NOTIFY_EMAIL") or "").strip() or "the robot's own mailbox"
-    if robot.send_alert(settings, subject, body):
-        print(f"\nSent to {to}.")
-        return 0
-    print("\nThe summary could not be e-mailed (no working mailbox or no internet). It is tried again tomorrow.")
-    return 1
-
-
 # ---------------------------------------------------------------------------------------------------- WhatsApp
 def cmd_whatsapp(a) -> int:
     """The WhatsApp Queue for android/whatsapp.sh. Sends nothing: the owner presses Send in WhatsApp Business."""
@@ -1090,8 +1065,6 @@ def build_parser() -> argparse.ArgumentParser:
     st = sub.add_parser("set", help="one setting without the editor, e.g.  cg set NOTIFY_EMAIL you@x.com")
     st.add_argument("key")
     st.add_argument("value", nargs="+")
-    sm = sub.add_parser("summary", help="the last 24 hours: sent, delivered, replies, interested")
-    sm.add_argument("--send", action="store_true", help="also e-mail it to NOTIFY_EMAIL (the robot does at 8 every morning)")
     rs = sub.add_parser("research", help="read the doctors' own websites for degrees, experience and hospitals")
     rs.add_argument("files", nargs="*", help="default: the doctors-*.xlsx tables in your Download folder")
     rs.add_argument("--max", type=int, default=300, help="at most this many websites this time")
@@ -1114,7 +1087,7 @@ def main(argv=None) -> int:
            "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
            "pdf": cmd_pdf, "clinic": cmd_clinic,
-           "import": cmd_import, "research": cmd_research, "set": cmd_set, "summary": cmd_summary}[a.cmd]
+           "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]
     try:
         if a.cmd in ("emails", "leads", "hunt"):
             try:
