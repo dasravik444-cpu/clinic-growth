@@ -239,7 +239,11 @@ def test_a_spam_block_stops_the_mailbox_for_two_days(tmp_path):
     run_day(store, clock, [box(1)], {mb.address: mb}, "2026-11-11", leads=leads)
     assert len(mb.sent) == 11                           # still paused
     run_day(store, clock, [box(1)], {mb.address: mb}, "2026-11-13", leads=leads)
-    assert 11 < len(mb.sent) <= 11 + 50
+    to_clinics = [m for _, m in mb.sent if str(m["To"]) != "owner@example.org"]
+    assert 11 < len(to_clinics) <= 11 + 50
+    # the alert about the block could not go out while blocked: it is delivered once the mailbox sends again
+    held = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
+    assert held and "Held back while the mailbox could not send" in body_text(held[-1])
 
 
 def test_uk_only_limited_companies_are_emailed_and_the_email_says_where_the_address_came_from(tmp_path):
@@ -491,3 +495,47 @@ def test_three_e_mails_on_three_days_and_never_two_on_one_day(tmp_path):
         run_day(store2, clock, [box(2)], {mb2.address: mb2}, day, leads=sent_thu, o=o)
         days[day] = len(mb2.sent) - before
     assert days == {"2026-11-20": 1, "2026-11-21": 0, "2026-11-22": 0, "2026-11-23": 1, "2026-11-24": 1}, days
+
+
+def test_1_dec_2026_shops_are_not_written_to_bounces_brake_early_and_held_alerts_go_out_later(tmp_path):
+    """1 Dec 2026: a mattress store got an e-mail; 5 of 22 bounced and Gmail then stopped the mailbox; the alert to the
+    owner could not be sent while it was stopped."""
+    from clinicreach.outreach.engine import is_shop
+
+    assert is_shop("Springfit Mattress Store") and is_shop("Lucky Medical & General Stores") and is_shop("City Opticals")
+    assert not is_shop("Gupte Maternity and Surgical Home") and not is_shop("Medicos Clinic") and not is_shop("Smile Dental")
+    clock = Clock()
+    leads = make_leads(3)
+    leads[0].business = "Springfit Mattress Store"
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=3).run()
+    assert leads[0].emails[0] not in mb.to() and len(mb.sent) == 2           # the shop is left out
+    # 3 bounces in 15 e-mails already pause the mailbox (it used to wait for 40)
+    from clinicreach.outreach import ramp
+
+    o = outreach_config()
+    s2 = Store(str(tmp_path / "b.sqlite"))
+    for i in range(15):
+        s2.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                        (f"a{i}@x.com", f"k{i}", "sender1@gmail.com", 1, clock.now() - 60, "2026-11-10", "sent"))
+    for i in range(3):
+        s2.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                        (f"a{i}@x.com", f"k{i}", "sender1@gmail.com", 1, clock.now() - 30, "2026-11-10", "bounced"))
+    assert ramp.check_bounces(s2, o, box(1), "2026-11-10", clock.now()) is not None
+    # an alert no mailbox can send waits, and goes out with the next run that can send
+    store.set_box(mb.address, paused_until=clock.now() + 3600, pause_reason="the provider's sending limit was reached")
+    eng = engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=0)
+    eng.alerts.append("sender1@gmail.com: SENDING PAUSED (Gmail's daily limit)")
+    eng.run()
+    held = store.get("pending_alerts", [])
+    assert len(held) == 1 and "SENDING PAUSED" in held[0]["body"]
+    clock.sleep(2 * 3600)
+    store.set_box(mb.address, paused_until=0)
+    before = len(mb.sent)
+    eng = engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=0)
+    eng.alerts.append("nothing new, just a check")
+    eng.run()
+    alert = [m for _, m in mb.sent[before:] if str(m["To"]) == "owner@example.org"]
+    assert len(alert) == 1 and "Held back while the mailbox could not send" in body_text(alert[0])
+    assert "Gmail's daily limit" in body_text(alert[0]) and store.get("pending_alerts", []) == []

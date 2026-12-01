@@ -322,3 +322,14 @@ def test_the_morning_summary_counts_the_last_24_hours(tmp_path):
     assert digest.recipient({"NOTIFY_EMAIL": "me@x.com"}) == "me@x.com"
     assert digest.recipient({"NOTIFY_EMAIL": "me@x.com", "DIGEST_EMAIL": "boss@x.com"}) == "boss@x.com"
     assert robot.command(robot.JOBS["digest"], {})[-1] == "digest" and robot.JOBS["digest"].times == ("08:00",)
+
+
+def test_the_alarm_says_in_plain_words_that_gmail_stopped_the_mailbox(tmp_path, monkeypatch):
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
+    robot.log("note: das.example@gmail.com: SENDING PAUSED until tomorrow - 550 5.4.5 Daily user sending limit exceeded")
+    mails = []
+    st: dict = {}
+    for _ in range(2):
+        robot.check_failures(robot.JOBS["emails"], "ok, with a problem to look at (cg log)", st, {},
+                             http=lambda *a, **k: 200, mail=lambda s, subj, body: mails.append(body) or True)
+    assert len(mails) == 1 and "WHY: Gmail stopped this mailbox for about a day" in mails[0]

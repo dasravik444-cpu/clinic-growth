@@ -406,7 +406,17 @@ def check_failures(job: Job, result: str, st: dict, settings: dict, http=_http, 
         lines = log_path().read_text(encoding="utf-8", errors="replace").splitlines()[-15:]
     except OSError:
         pass
-    body = (f"Clinic Growth: the {job.title} of {who} did not work {j['fails']} times in a row.\n\n"
+    tail = "\n".join(lines)
+    why = ""
+    if "sending limit" in tail.lower():
+        why = ("WHY: Gmail stopped this mailbox for about a day (its daily sending limit). Nothing is broken: the robot "
+               "waits and carries on by itself, more slowly for a week. Bounces and attachments make Gmail stricter.\n\n")
+    elif "bounced" in tail.lower() and "paused" in tail.lower():
+        why = ("WHY: too many e-mails bounced, so the robot paused this mailbox for 12 hours to protect it. It carries on "
+               "by itself; the addresses that bounced are never written to again.\n\n")
+    elif "no internet" in result:
+        why = "WHY: the tablet had no internet. The robot carries on by itself when it is back.\n\n"
+    body = (f"Clinic Growth: the {job.title} of {who} did not work {j['fails']} times in a row.\n\n{why}"
             f"Last result: {result}\n\nOn the tablet, type:\n  {'cgw' if S.robot(settings) == 'intl' else 'cg'} status\n"
             f"  {'cgw' if S.robot(settings) == 'intl' else 'cg'} log\nto see why. If it is the internet or Termux, the robot "
             "carries on by itself once they are back.\n\nThe end of the log:\n" + "\n".join(lines))

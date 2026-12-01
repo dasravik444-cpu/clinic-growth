@@ -47,6 +47,18 @@ WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
 MIN_HOURS_SAME_CLINIC = 20   # never two e-mails to one clinic closer than this
+# A shop that the map data files under a health category ("Springfit Mattress Store" as a dental clinic, 1 Dec 2026):
+# a shop word and no word of a practice in its name means it is not written to.
+SHOP_WORDS = re.compile(r"\b(mattress(?:es)?|furniture|stores?|shop|mart|pharmacy|pharma|chemists?|druggists?|"
+                        r"medicos|opticals?|surgicals?|traders|trading|distributors?|wholesale|enterprises?|agency|"
+                        r"agencies|supplies|suppliers?|equipments?)\b", re.I)
+PRACTICE_WORDS = re.compile(r"\b(clinics?|dr|doctors?|dental|dentists?|hospitals?|nursing|centre|center|care|physio\w*|"
+                            r"therap\w*|labs?|diagnostic\w*|polyclinic|health|medical cent\w+|maternity|surgical home)\b",
+                            re.I)
+
+
+def is_shop(name: str) -> bool:
+    return bool(SHOP_WORDS.search(name or "")) and not PRACTICE_WORDS.search(name or "")
 
 
 @dataclass
@@ -264,7 +276,8 @@ class Engine:
 
         skip = set(self.o["email"].get("exclude_categories") or [])
         rosters = SL.roster_domains([{"Business Name": ld.business, "Website": ld.website} for ld in self.leads])
-        kept = [ld for ld in self.leads if ld.category_key not in skip and SL.domain(ld.website) not in rosters]
+        kept = [ld for ld in self.leads if ld.category_key not in skip and SL.domain(ld.website) not in rosters
+                and not is_shop(ld.business)]
         self.stats["not_a_practice"] = self.stats.get("not_a_practice", 0) + len(self.leads) - len(kept)
         self.leads = kept
 
@@ -985,7 +998,8 @@ class Engine:
     def _notify_owner(self) -> None:
         """One e-mail to the owner when a person answered or a mailbox stopped: these need them today."""
         hot = [r for r in self.new_replies if r["kind"] in ("positive", "other")]
-        if not ((hot or self.alerts) and self.live and self.usable):
+        waiting = list(self.store.get("pending_alerts", []) or [])     # earlier alerts no mailbox could send
+        if not ((hot or self.alerts or waiting) and self.live and self.usable):
             return
         lines = []
         for r in hot:
@@ -1001,9 +1015,13 @@ class Engine:
                      "the hour gets a call far more often.\n\n" + "\n\n".join(lines) + "\n\n")
         if self.alerts:
             body += "Needs your attention:\n" + "\n".join(f"- {a}" for a in self.alerts) + "\n\n"
+        if waiting:
+            body += ("Held back while the mailbox could not send (sent now):\n\n" + "\n\n".join(
+                f"[{w.get('at', '')}]\n{w.get('body', '')}" for w in waiting) + "\n\n")
         body += "All replies are in the Replies tab of the Google Sheet;  cg report  shows them on the tablet."
         subject = (f"{len(hot)} new {'reply' if len(hot) == 1 else 'replies'} from businesses" if hot else
-                   "Clinic Growth: a mailbox needs your attention")
+                   "Clinic Growth: a mailbox needs your attention" if self.alerts else
+                   "Clinic Growth: messages held back while the mailbox could not send")
         for box in self.usable:
             if float(self.store.box(box.key).get("paused_until") or 0) > self.now():
                 continue                # a paused mailbox sends nothing, not even this
@@ -1011,8 +1029,15 @@ class Engine:
             res = self._mailer(box).send(build_message(sender_name="Clinic Growth", sender_addr=box.address, to=to,
                                                        subject=subject, body=body, unsubscribe=False))
             if res.ok:
+                if waiting:
+                    self.store.set("pending_alerts", [])
                 return
-        self.notes.append("the alert e-mail to you could not be sent (see  cg report  for the replies)")
+        if hot or self.alerts:                  # keep this one for the next run that can send (at most 20 kept)
+            mine = body.split("Held back while the mailbox could not send")[0].strip()
+            self.store.set("pending_alerts", (waiting + [{"at": fmt_local(self.o["email"]["day_tz"], self.now()),
+                                                          "body": mine}])[-20:])
+        self.notes.append("the alert e-mail to you could not be sent now: it goes out as soon as a mailbox can send "
+                          "(cg report  shows the replies meanwhile)")
 
     # ------------------------------------------------------------------ report
     def _report_row(self) -> list:

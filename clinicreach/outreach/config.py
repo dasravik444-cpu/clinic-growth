@@ -62,7 +62,8 @@ DEFAULTS: dict = {
     "brakes": {
         "hold_bounce_rate": 0.03,         # from this bounce rate the limit stops rising
         "pause_bounce_rate": 0.06,        # from this one sending pauses and the limit drops a step
-        "pause_min_sends": 40, "pause_min_bounces": 4, "bounce_pause_hours": 12,
+        # 3 bounces in 15 e-mails already pause (1 Dec 2026: 5 bounces in 22 e-mails, then Gmail stopped the mailbox)
+        "pause_min_sends": 15, "pause_min_bounces": 3, "bounce_pause_hours": 12,
         "limit_pause_hours": 20, "blocked_pause_hours": 48,
     },
     # A business answers "yes" / "send me details": the overview PDF goes back at once, in the same conversation.
