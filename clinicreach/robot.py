@@ -58,8 +58,10 @@ JOBS = {
     "hunt": Job("hunt", "e-mail hunt", ("21:15",), 60, "ROBOT_HUNT", 2.0),
     "emails": Job("emails", "e-mail run", ("hourly:35",), 58, "ROBOT_EMAILS", 0.75),
     "clinics": Job("clinics", "clinics' patient messages", ("hourly:20",), 14, "ROBOT_CLINICS", 0.5),
+    # The owner's morning summary of the last 24 hours (owner, 1 Dec 2026), 8:00 India time (ROBOT_DIGEST_TIME).
+    "digest": Job("digest", "morning summary", ("08:00",), 5, "ROBOT_DIGEST", 6.0),
 }
-PRIORITY = ["emails", "clinics", "update", "backup", "leads", "hunt"]
+PRIORITY = ["emails", "digest", "clinics", "update", "backup", "leads", "hunt"]
 
 
 def data() -> Path:
@@ -349,6 +351,8 @@ def command(job: Job, settings: dict) -> list[str]:
         return [*run, "hunt", "--minutes", "45"]
     if job.name == "clinics":
         return [*run, "clinic", "run", "--all"]
+    if job.name == "digest":
+        return [*run, "digest"]
     return [*run, "emails"]
 
 

@@ -40,6 +40,8 @@ def test_emails_come_before_the_other_jobs_and_a_switched_off_job_never_runs():
     now = ts("2026-11-11 08:36")
     assert robot.pick_due(now, {}, {})[0].name == "emails"
     done = {"jobs": {"emails": {"slot": ts("2026-11-11 08:35")}}}
+    assert robot.pick_due(now, done, {})[0].name == "digest"                     # the 8:00 morning summary
+    done["jobs"]["digest"] = {"slot": ts("2026-11-11 08:00")}
     assert robot.pick_due(now, done, {})[0].name == "clinics"
     done["jobs"]["clinics"] = {"slot": ts("2026-11-11 08:20")}
     assert robot.pick_due(now, done, {})[0].name == "update"
@@ -292,3 +294,31 @@ def test_the_watchdog_script_warns_on_silence_and_leaves_a_robot_switched_off_by
     text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
     assert "everyMinutes(15)" in text and "SILENT_MINUTES = 45" in text and "'off:'" in text
     assert "Robot Health" in text and "@gmail.com';" in text and "your.address@gmail.com" in text   # no real address
+
+
+def test_the_morning_summary_counts_the_last_24_hours(tmp_path):
+    from clinicreach import digest
+    from clinicreach.outreach.store import Store
+
+    store = Store(str(tmp_path / "o.sqlite"))
+    now = ts("2026-12-02 08:00")
+    rows = [("a@x.com", 1, "sent", now - 3600), ("b@x.com", 1, "sent", now - 7200), ("c@x.com", 2, "sent", now - 600),
+            ("d@x.com", 1, "sent", now - 90000), ("b@x.com", 1, "bounced", now - 3000), ("e@x.com", 1, "invalid", now - 50)]
+    for email, step, status, at in rows:
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                           (email, "k-" + email, "sender2@gmail.com", step, at, "2026-12-01", status))
+    for kind, at in (("positive", now - 100), ("negative", now - 200), ("auto", now - 300), ("positive", now - 90000)):
+        store.conn.execute("INSERT INTO replies(email,lead_key,mailbox,kind,received_at) VALUES(?,?,?,?,?)",
+                           ("a@x.com", "k", "sender2@gmail.com", kind, at))
+    store.conn.commit()
+    n = digest.numbers(store, now - digest.DAY, now)
+    assert (n["sent"], n["first"], n["followups"], n["bounced"], n["refused"], n["delivered"]) == (3, 2, 1, 1, 1, 2)
+    assert (n["replies"], n["positive"], n["negative"]) == (2, 1, 1)                 # the out-of-office not counted
+    settings = {"ROBOT": "intl", "MAILBOX_1": "gmail", "MAILBOX_1_ADDRESS": "sender2@gmail.com",
+                "MAILBOX_1_PASSWORD": "x" * 16}
+    subject, body = digest.build(store, settings, now)
+    assert subject == "Clinic Growth World daily: 3 sent, 2 replies, 1 interested"
+    assert "Delivered:            2 (67%)" in body and "sender2@gmail.com: 3 sent" in body
+    assert digest.recipient({"NOTIFY_EMAIL": "me@x.com"}) == "me@x.com"
+    assert digest.recipient({"NOTIFY_EMAIL": "me@x.com", "DIGEST_EMAIL": "boss@x.com"}) == "boss@x.com"
+    assert robot.command(robot.JOBS["digest"], {})[-1] == "digest" and robot.JOBS["digest"].times == ("08:00",)

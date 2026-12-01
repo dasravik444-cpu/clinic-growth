@@ -74,6 +74,9 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   ROBOT_HEALTH=no switches it off; HEALTHCHECK_URL pinged too), the Sheet's watchdog script e-mails after 45 silent
   minutes (docs/WATCHDOG.md), the robot e-mails NOTIFY_EMAIL when a job fails twice in a row (`robot.check_failures`),
   and cg.sh shows a Termux notification when Android closed it.
+- The morning summary (owner, 1 Dec 2026): each robot e-mails DIGEST_EMAIL, else NOTIFY_EMAIL, at 8:00 India time
+  (`digest` job, `clinicreach/digest.py`, `cg digest` / `cgw digest` sends one now, `--print` shows it): e-mails sent,
+  delivered (sent minus bounced; inbox vs spam cannot be known), replies, interested, per mailbox.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.
