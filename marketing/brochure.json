@@ -1,9 +1,9 @@
 {
- "_comment": "India edition of the overview PDF (marketing/brochure.pdf). Layout 'ads-first' like the international v5 (owner, 1 Dec 2026): page 1 the ad campaigns (ads_page, priced in rupees), page 2 the automation (auto_page). No review service: Indian doctors may not ask patients for reviews (docs/STRATEGY.md). Change the words here, then: python marketing/build_brochure.py --all. Your phone and e-mail are NOT kept here (this repository is public).",
+ "_comment": "India edition of the overview PDF (marketing/brochure.pdf). Layout 'leads-first' (owner, 1 Dec 2026): page 1 performance ad campaigns built for leads (leads_page: price in rupees, platforms, the numbers we manage, the funnel, the playbook, a SAMPLE report marked as such), page 2 the automation (auto_page). No review service: Indian doctors may not ask patients for reviews (docs/STRATEGY.md). Change the words here, then: python marketing/build_brochure.py --all. Your phone and e-mail are NOT kept here (this repository is public).",
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-IN-v4",
+ "edition": "CG-IN-v5",
  "headline": "Every call answered. Every follow-up kept.",
  "subline": "A receptionist that answers your clinic's phone and WhatsApp day and night, books and reminds every visit, and ad campaigns that help new patients find you.",
  "ads": {
@@ -153,80 +153,7 @@
  "cta_text": "A 15-minute call: we show you your ad plan and let you speak to the receptionist as a patient would. No obligation.",
  "contact_fallback": "Simply reply to our e-mail",
  "sources": "Sources: 1. Dantas et al., Health Policy 122 (2018): 105 studies worldwide.  2. Meta, 2025.",
- "layout": "ads-first",
- "ads_page": {
-  "eyebrow": "Ad campaigns for clinics and doctors",
-  "headline": "Be the clinic your neighbourhood finds first.",
-  "subline": "Your ads on Google, Facebook, Instagram and WhatsApp, run for you: a big boost to your name and trust nearby, and more new patients.",
-  "price": {
-   "from": "Ads from just",
-   "amount": "₹5,000",
-   "per": "a month",
-   "note": "About ₹250 on each day you are open. Paid straight to Google or Meta (plus GST); pause any time."
-  },
-  "channels_label": "Where your patients will see you",
-  "channels": [
-   {
-    "icon": "search",
-    "name": "Google Search & Maps",
-    "text": "At the top when someone nearby searches for the care you give."
-   },
-   {
-    "icon": "people",
-    "name": "Facebook & Instagram",
-    "text": "Your clinic in the feeds of people who live around you."
-   },
-   {
-    "icon": "chat",
-    "name": "WhatsApp",
-    "text": "One tap on the ad opens a chat with your clinic to book."
-   },
-   {
-    "icon": "play",
-    "name": "YouTube",
-    "text": "Short videos about your clinic, shown in your area."
-   }
-  ],
-  "any_platform": "Or any other platform you want: we run it there too.",
-  "benefits_label": "What it does for your clinic",
-  "benefits": [
-   {
-    "art": "social",
-    "title": "Known in your area",
-    "text": "Thousands of people around you see your clinic, your doctors and your services."
-   },
-   {
-    "art": "approve",
-    "title": "Trusted before the visit",
-    "text": "Clear, factual ads: who you are, what you treat, where and when."
-   },
-   {
-    "art": "receptionist",
-    "title": "More leads and patients",
-    "text": "More enquiries every week, each answered day and night and turned into bookings."
-   }
-  ],
-  "flow_label": "How we run your ads",
-  "flow": [
-   {
-    "title": "We plan",
-    "text": "who to reach, how far around you, and the budget."
-   },
-   {
-    "title": "You approve",
-    "text": "every ad before it goes live."
-   },
-   {
-    "title": "We run it",
-    "text": "and adjust it every week to get more from each rupee."
-   },
-   {
-    "title": "You see it",
-    "text": "a simple monthly report: spend, calls and bookings."
-   }
-  ],
-  "sources": "₹5,000 a month = about ₹250 a day on 20 open days; about ₹250 a day is the least Meta takes in India for ads that bring clicks and chats. Our service is quoted separately. Ads stay factual, within the NMC's rules for doctors."
- },
+ "layout": "leads-first",
  "auto_page": {
   "eyebrow": "And when they call, everything runs by itself",
   "headline": "Every call answered. Every follow-up kept.",
@@ -266,5 +193,174 @@
   ],
   "show_steps": false,
   "show_industries": true
+ },
+ "leads_page": {
+  "eyebrow": "Lead-generation ad campaigns for clinics",
+  "headline": "Ad campaigns built for leads, not likes.",
+  "subline": "We plan, launch and optimise paid campaigns on Google, Meta, WhatsApp and YouTube, and track every lead to the booked visit.",
+  "strap": "You approve every ad. We account for every rupee.",
+  "price": {
+   "from": "Ad budget from",
+   "amount": "₹5,000",
+   "per": "a month",
+   "note": "About ₹250 on each day you are open. Paid straight to Google or Meta (plus GST); pause any time."
+  },
+  "channels": [
+   {
+    "icon": "search",
+    "name": "Google Search & Maps"
+   },
+   {
+    "icon": "people",
+    "name": "Facebook & Instagram"
+   },
+   {
+    "icon": "chat",
+    "name": "WhatsApp ads"
+   },
+   {
+    "icon": "play",
+    "name": "YouTube"
+   },
+   {
+    "icon": "plus",
+    "name": "Any other platform",
+    "all": true
+   }
+  ],
+  "kpis_label": "The numbers we manage, every week",
+  "kpis": [
+   {
+    "abbr": "CPL",
+    "name": "Cost per lead",
+    "dir": "We push it down",
+    "down": true,
+    "text": "Cost of each enquiry."
+   },
+   {
+    "abbr": "CTR",
+    "name": "Click-through rate",
+    "dir": "We push it up",
+    "text": "Viewers who click."
+   },
+   {
+    "abbr": "CVR",
+    "name": "Conversion rate",
+    "dir": "We push it up",
+    "text": "Clicks into enquiries."
+   },
+   {
+    "abbr": "ROAS",
+    "name": "Return on ad spend",
+    "dir": "We push it up",
+    "text": "Fees per ad rupee."
+   }
+  ],
+  "funnel_label": "The full funnel: from ad to appointment",
+  "funnel": [
+   {
+    "title": "Reach",
+    "kpi": "Impressions",
+    "text": "your ad in front of people near your clinic."
+   },
+   {
+    "title": "Clicks",
+    "kpi": "Traffic",
+    "text": "they tap to call, chat or open your page."
+   },
+   {
+    "title": "Leads",
+    "kpi": "Enquiries",
+    "text": "calls, WhatsApp chats and forms with a number."
+   },
+   {
+    "title": "Booked",
+    "kpi": "Patients",
+    "text": "our receptionist answers and books the visit."
+   }
+  ],
+  "rates": [
+   "CTR",
+   "Conversion rate",
+   "Booking rate"
+  ],
+  "play_label": "Our lead-generation playbook",
+  "playbook": [
+   {
+    "icon": "pin",
+    "title": "Geo-targeting",
+    "text": "Ads only within a set radius of your clinic."
+   },
+   {
+    "icon": "target",
+    "title": "Audience targeting",
+    "text": "By age, area and language that fit your care."
+   },
+   {
+    "icon": "chat",
+    "title": "Click-to-WhatsApp",
+    "text": "One tap opens a chat or a call with you."
+   },
+   {
+    "icon": "form",
+    "title": "Lead forms",
+    "text": "Instant forms and landing pages that convert."
+   },
+   {
+    "icon": "ab",
+    "title": "A/B testing",
+    "text": "Ads tested side by side; winners get the budget."
+   },
+   {
+    "icon": "chart",
+    "title": "Conversion tracking",
+    "text": "Every call, chat and form counted at the source."
+   },
+   {
+    "icon": "cycle",
+    "title": "Weekly optimisation",
+    "text": "Bids, budgets, keywords and audiences tuned."
+   },
+   {
+    "icon": "bolt",
+    "title": "Speed-to-lead",
+    "text": "Each enquiry answered in minutes, day and night."
+   }
+  ],
+  "report": {
+   "kicker": "Monthly report",
+   "tag": "Sample",
+   "title": "Your campaign dashboard",
+   "labels": [
+    "Ad spend",
+    "Leads",
+    "Cost/lead",
+    "Booked"
+   ],
+   "spend": 5000,
+   "booked": 9,
+   "weeks": [
+    {
+     "w": "Week 1",
+     "leads": 4
+    },
+    {
+     "w": "Week 2",
+     "leads": 5
+    },
+    {
+     "w": "Week 3",
+     "leads": 7
+    },
+    {
+     "w": "Week 4",
+     "leads": 8
+    }
+   ],
+   "bars": "Leads per week",
+   "line": "Cost per lead",
+   "note": "Illustrative figures, not a promise of results."
+  },
+  "sources": "Ad budget: about ₹250 a day, the least Meta takes in India for ads that bring clicks and chats, on 20 open days; paid to Google or Meta, our management fee quoted separately. The report is a sample. Ads stay factual, within the NMC's rules for doctors."
  }
 }

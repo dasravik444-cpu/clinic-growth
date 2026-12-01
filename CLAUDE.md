@@ -45,9 +45,12 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   details (owner, 29 Nov 2026). The owner's own copies (`--phone --email`, into `marketing/own/`, never in git) are
   named Aurenflow-Clinics-India-vN.pdf (the India mailbox) and Aurenflow-Clinics-International-vN.pdf (the
   international mailbox, a different Gmail); other names are fine as long as they start "Aurenflow-" and only the
-  international one says "International" (India v4, 1 Dec 2026: Aurenflow-India-Ads-Automation-v4.pdf);
-  raise N with every new version (`cg pdf` takes the highest). Both editions now use the "ads-first" layout (page 1
-  the ad campaigns with a price, page 2 the automation). India's price, owner 1 Dec 2026: the least Meta takes in
+  international one says "International" (India v5, 1 Dec 2026: Aurenflow-India-Lead-Campaigns-v5.pdf);
+  raise N with every new version (`cg pdf` takes the highest). The international edition uses the "ads-first"
+  layout, India the "leads-first" one (owner, 1 Dec 2026: "make sure the business gets a lot of leads", in the
+  terms marketing teams use, no childish pictures): page 1 lead-generation campaigns with the price, platforms,
+  CPL/CTR/CVR/ROAS, the funnel from ad to booked visit, the playbook and a report marked SAMPLE with illustrative
+  figures (never shown as real results); page 2 the automation. India's price, owner 1 Dec 2026: the least Meta takes in
   India for click/chat ads (about Rs 250 a day, $2.50) x 20 open days = Rs 5,000 a month; abroad $100 ($5 x 20).
   The social-ads service in India is factual clinic
   information only, within the NMC guidelines of 6 Oct 2026 (docs/STRATEGY.md): never a doctor promoted personally,

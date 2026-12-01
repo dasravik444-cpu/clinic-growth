@@ -274,6 +274,16 @@ ICONS = {
     "chat": '<path d="M4 18.5l1.3-3.6A7.5 7.5 0 1 1 8.6 18z"/><path d="M9 10.5h6M9 13.5h4"/>',
     "play": '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.5 9.5v5l4.3-2.5z"/>',
     "plus": '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+    "target": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    "pin": '<path d="M12 21s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    "form": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h3.5"/>',
+    "ab": '<rect x="3" y="5" width="7.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="7.5" height="14" rx="1.5"/>'
+          '<path d="M15.6 12.4l1.5 1.5 2.4-3"/><path d="M5.6 12h2.3"/>',
+    "chart": '<path d="M4 20h16"/><path d="M7 17v-5M12 17V8M17 17V5"/>',
+    "trend": '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    "bolt": '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+    "cycle": '<path d="M19.5 10.5A7.5 7.5 0 0 0 6 7L4.5 8.5"/><path d="M4.5 4v4.5H9"/>'
+             '<path d="M4.5 13.5A7.5 7.5 0 0 0 18 17l1.5-1.5"/><path d="M19.5 20v-4.5H15"/>',
     "megaphone": '<path d="M4 10v4h3l7 4.5V5.5L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6M7 14l1.5 5h2.5L10 15"/>',
     "gym": '<path d="M5 12h14M3 9v6M21 9v6M6 7v10M18 7v10"/>',
     "yoga": '<circle cx="12" cy="4" r="2"/><path d="M12 7v7M12 9l-6-3M12 9l6-3M4 18c3-3 5-4 8-4s5 1 8 4M6 20h12"/>',
@@ -431,6 +441,57 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .steps.short .step .art svg {{ height: 0.86in; margin-top: 6px; }}
 .steps.short .step b {{ font-size: 11.6pt; margin-top: 8px; }}
 .steps.short .step p {{ font-size: 9.2pt; }}
+/* ---- the leads-first page one (India v5, owner 1 Dec 2026): performance campaigns, the funnel, the numbers we
+   manage, the playbook and a sample report. Its own classes only (lf-), so the other layouts are unchanged. */
+.lf .af-hero {{ padding: 17px 24px 17px 26px; grid-template-columns: 1fr 2.05in; }}
+.lf .af-hero h1 {{ font-size: 27pt; }}
+.lf .price .amt, .lf-rep strong {{ font-variant-numeric: lining-nums; font-feature-settings: "lnum"; }}
+.lf .af-hero .sub {{ font-size: 10pt; margin-top: 8px; }}
+.lf .af-hero .strap {{ margin-top: 9px; color: {GOLD_L}; font-size: 9.6pt; font-weight: 600; position: relative; }}
+.lf .label {{ margin: 0.17in 0 8px; }}
+.lf-pills {{ display: flex; gap: 6px; margin-top: 10px; }}
+.lf-pills div {{ flex: 1 1 auto; display: flex; align-items: center; gap: 6px; border: 1px solid {LINE}; border-radius: 999px;
+                 padding: 4px 8px 4px 4px; font-size: 8pt; font-weight: 600; color: {NAVY}; white-space: nowrap; }}
+.lf-pills .i {{ width: 21px; height: 21px; border-radius: 50%; background: {NAVY}; display: flex; align-items: center;
+                justify-content: center; flex: none; }}
+.lf-pills div.all {{ background: {NAVY}; color: #fff; border-color: {NAVY}; }}
+.lf-pills div.all .i {{ background: {GOLD}; }}
+.lf-kpis {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }}
+.lf-kpi {{ border: 1px solid {LINE}; border-radius: 13px; padding: 9px 12px 9px; position: relative; background: #fff; }}
+.lf-kpi .ab {{ font-family: BSerif; font-weight: 600; font-size: 21pt; line-height: 1; color: {NAVY}; }}
+.lf-kpi svg.spark {{ position: absolute; right: 11px; top: 12px; }}
+.lf-kpi .dir {{ display: inline-block; margin-top: 5px; font-size: 6.9pt; letter-spacing: 1.4px; text-transform: uppercase;
+                font-weight: 700; color: {GOLD}; background: {GOLD_XL}; border-radius: 6px; padding: 2px 6px; }}
+.lf-kpi b {{ display: block; font-size: 9.2pt; color: {NAVY}; margin-top: 5px; line-height: 1.2; }}
+.lf-kpi p {{ font-size: 8.4pt; color: {GREY}; margin-top: 2px; line-height: 1.32; }}
+.lf-funnel svg {{ display: block; }}
+.lf-fsteps {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 4px; }}
+.lf-fsteps div {{ padding: 0 10px 0 2px; font-size: 8.5pt; color: {GREY}; line-height: 1.32; }}
+.lf-fsteps b {{ color: {NAVY}; }}
+.lf-row {{ display: grid; grid-template-columns: 1fr 2.95in; gap: 16px; align-items: stretch; }}
+.lf-play {{ display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 9px; align-content: start; }}
+.lf-play div {{ display: grid; grid-template-columns: 27px 1fr; gap: 8px; align-items: start; }}
+.lf-play .i {{ width: 27px; height: 27px; border-radius: 50%; background: {NAVY}; display: flex; align-items: center;
+               justify-content: center; }}
+.lf-play b {{ display: block; font-size: 9.1pt; color: {NAVY}; line-height: 1.2; }}
+.lf-play p {{ font-size: 8.2pt; color: {GREY}; line-height: 1.3; margin-top: 1px; }}
+.lf-rep {{ background: {NAVY}; border-radius: 15px; padding: 11px 13px 10px; color: #fff; display: flex;
+           flex-direction: column; }}
+.lf-rep .h {{ display: flex; justify-content: space-between; align-items: center; font-size: 8pt; font-weight: 700;
+              letter-spacing: 1.6px; text-transform: uppercase; color: {GOLD_L}; }}
+.lf-rep .h span:last-child {{ background: {GOLD}; color: #fff; border-radius: 6px; padding: 2px 7px; letter-spacing: 1px; }}
+.lf-rep .t {{ font-family: BSerif; font-size: 12pt; font-weight: 600; margin-top: 2px; }}
+.lf-rep .k {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px; }}
+.lf-rep .k div {{ background: rgba(255, 255, 255, .07); border-radius: 8px; padding: 5px 6px; }}
+.lf-rep .k small {{ display: block; font-size: 6.5pt; color: #AEBBD0; letter-spacing: .2px; line-height: 1.15; white-space: nowrap; }}
+.lf-rep .k strong {{ display: block; font-family: BSerif; font-size: 12.5pt; font-weight: 600; line-height: 1.1;
+                     margin-top: 2px; }}
+.lf-rep .k strong.g {{ color: {GOLD_L}; }}
+.lf-rep svg {{ display: block; margin-top: 6px; }}
+.lf-rep .lg {{ display: flex; gap: 12px; font-size: 7pt; color: #AEBBD0; margin-top: 3px; }}
+.lf-rep .lg i {{ display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px;
+                 vertical-align: -1px; }}
+.lf-rep .note {{ font-size: 6.8pt; color: #8FA0BA; margin-top: auto; padding-top: 5px; }}
 .foot .s {{ text-transform: none; letter-spacing: 0; font-size: 7.2pt; max-width: 6.4in; }}
 .foot span:last-child {{ white-space: nowrap; }}
 .label {{ display: flex; align-items: center; gap: 12px; margin: 0.24in 0 12px; font-size: 8pt; letter-spacing: 2.6px;
@@ -602,6 +663,117 @@ def page_one_ads(d: dict) -> str:
 </section>"""
 
 
+def spark(down: bool) -> str:
+    """A small trend line for a metric tile: falling for a cost (CPL), rising for a rate."""
+    ys = [6, 9, 8, 13, 15, 20] if down else [20, 17, 18, 12, 10, 5]
+    pts = " ".join(f"{i * 10},{y}" for i, y in enumerate(ys))
+    return (f'<svg class="spark" width="52" height="24" viewBox="-2 0 54 24"><polyline points="{pts}" fill="none" '
+            f'stroke="{GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle cx="50" cy="{ys[-1]}" r="2.6" fill="{GOLD}"/></svg>')
+
+
+def funnel_svg(stages: list, rates: list, width: int = 691) -> str:
+    """The funnel from ad to appointment: four segments narrowing left to right, the stage names inside, the
+    conversion rate between two stages in a pill above the join."""
+    hs = [84, 68, 54, 42, 32]
+    cy, n = 66, len(stages)
+    seg = width / n
+    fills = [NAVY, NAVY2, "#2F5384", GOLD]
+    out = []
+    for i, st in enumerate(stages):
+        x0, x1 = i * seg + (0 if i == 0 else 2), (i + 1) * seg - (0 if i == n - 1 else 2)
+        h0, h1 = hs[i], hs[i + 1]
+        out.append(f'<polygon points="{x0:.1f},{cy - h0 / 2} {x1:.1f},{cy - h1 / 2} {x1:.1f},{cy + h1 / 2} '
+                   f'{x0:.1f},{cy + h0 / 2}" fill="{fills[i % 4]}"/>')
+        mx = (x0 + x1) / 2
+        out.append(f'<text x="{mx:.1f}" y="{cy - 1}" text-anchor="middle" font-family="BSerif" font-weight="600" '
+                   f'font-size="15" fill="#fff">{esc(st["title"])}</text>')
+        out.append(f'<text x="{mx:.1f}" y="{cy + 13}" text-anchor="middle" font-family="BSans" font-weight="600" '
+                   f'font-size="8.6" letter-spacing="1.2" fill="{GOLD_XL}">{esc(st["kpi"]).upper()}</text>')
+    for i, r in enumerate(rates, start=1):
+        x = i * seg
+        top = cy - hs[i] / 2
+        w = 11 + 5.6 * len(r)
+        out.append(f'<line x1="{x:.1f}" y1="{top - 2}" x2="{x:.1f}" y2="21" stroke="{GOLD}" stroke-width="1.2" '
+                   f'stroke-dasharray="2 2"/>')
+        out.append(f'<rect x="{x - w / 2:.1f}" y="3" width="{w:.1f}" height="18" rx="9" fill="{GOLD_XL}" '
+                   f'stroke="{GOLD}" stroke-width="1"/>')
+        out.append(f'<text x="{x:.1f}" y="15.6" text-anchor="middle" font-family="BSans" font-weight="700" '
+                   f'font-size="8.8" fill="{NAVY}">{esc(r)}</text>')
+    return f'<svg width="{width}" height="{cy + hs[0] / 2 + 2:.0f}" viewBox="0 0 {width} {cy + hs[0] / 2 + 2:.0f}">{"".join(out)}</svg>'
+
+
+def report_svg(weeks: list, spend: int, width: int = 255, height: int = 64) -> str:
+    """The sample report's chart: leads per week as bars (lower band), the cost per lead as a line above them
+    (spend shared evenly over the weeks), each point labelled."""
+    n = len(weeks)
+    per = spend / n
+    cpls = [per / w["leads"] for w in weeks]
+    top_l, lo_c, hi_c = max(w["leads"] for w in weeks), min(cpls), max(cpls)
+    base, bar_max, col = height - 11, 30, width / n
+    out = [f'<line x1="0" y1="{base}" x2="{width}" y2="{base}" stroke="rgba(255,255,255,.25)" stroke-width="1"/>']
+    pts = []
+    for i, w in enumerate(weeks):
+        cx = col * i + col / 2
+        bh = bar_max * w["leads"] / top_l
+        out.append(f'<rect x="{cx - 13:.1f}" y="{base - bh:.1f}" width="26" height="{bh:.1f}" rx="3" fill="#3C5F91"/>')
+        out.append(f'<text x="{cx:.1f}" y="{base - bh + 10:.1f}" text-anchor="middle" font-family="BSans" font-size="8" '
+                   f'font-weight="700" fill="#fff">{w["leads"]}</text>')
+        out.append(f'<text x="{cx:.1f}" y="{height - 1}" text-anchor="middle" font-family="BSans" font-size="7" '
+                   f'fill="#AEBBD0">{esc(w["w"])}</text>')
+        y = 9 + 10 * (hi_c - cpls[i]) / ((hi_c - lo_c) or 1)        # the line lives in y 9..19, above the bars
+        pts.append((cx, y))
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    out.append(f'<polyline points="{line}" fill="none" stroke="{GOLD}" stroke-width="2" stroke-linejoin="round"/>')
+    for (x, y), c in zip(pts, cpls):
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{GOLD}"/>')
+        out.append(f'<text x="{x + 5:.1f}" y="{y - 3:.1f}" font-family="BSans" font-size="7" font-weight="700" '
+                   f'fill="{GOLD_L}">{esc(d_cur(c))}</text>')
+    return f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}">{"".join(out)}</svg>'
+
+
+def d_cur(v: float) -> str:
+    return "\u20b9" + f"{round(v):,}"
+
+
+def page_one_leads(d: dict) -> str:
+    """Leads-first page one (India v5): performance ad campaigns built for leads, the price, the platforms, the
+    numbers we manage, the funnel from ad to booked visit, the playbook and a sample monthly report."""
+    a = d["leads_page"]
+    pr = a["price"]
+    pills = "".join(f'<div class="{"all" if c.get("all") else ""}"><span class="i">{icon(c["icon"], 12, "#fff", 2.1)}'
+                    f'</span>{esc(c["name"])}</div>' for c in a["channels"])
+    kpis = "".join(f'<div class="lf-kpi">{spark(k.get("down", False))}<div class="ab">{esc(k["abbr"])}</div>'
+                   f'<span class="dir">{esc(k["dir"])}</span><b>{esc(k["name"])}</b><p>{esc(k["text"])}</p></div>'
+                   for k in a["kpis"])
+    steps = "".join(f'<div><b>{esc(s["title"])}:</b> {esc(s["text"])}</div>' for s in a["funnel"])
+    play = "".join(f'<div><span class="i">{icon(p["icon"], 14, "#fff", 2)}</span><span><b>{esc(p["title"])}</b>'
+                   f'<p>{esc(p["text"])}</p></span></div>' for p in a["playbook"])
+    r = a["report"]
+    leads = sum(w["leads"] for w in r["weeks"])
+    vals = [(r["labels"][0], d_cur(r["spend"]), ""), (r["labels"][1], str(leads), ""),
+            (r["labels"][2], d_cur(r["spend"] / leads), "g"), (r["labels"][3], str(r["booked"]), "")]
+    k = "".join(f'<div><small>{esc(l)}</small><strong class="{c}">{esc(v)}</strong></div>' for l, v, c in vals)
+    return f"""<section class="page ads1 lf">{top(d)}
+<div class="af-hero"><div><div class="eyebrow">{esc(a["eyebrow"])}</div>
+<h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p><p class="strap">{esc(a["strap"])}</p></div>
+<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt{" long" if len(pr["amount"]) > 4 else ""}">{amount(pr["amount"])}<small>{esc(pr["per"])}</small></div>
+<div class="note">{esc(pr["note"])}</div></div></div>
+<div class="lf-pills">{pills}</div>
+<div class="label">{esc(a["kpis_label"])}</div>
+<div class="lf-kpis">{kpis}</div>
+<div class="label">{esc(a["funnel_label"])}</div>
+<div class="lf-funnel">{funnel_svg(a["funnel"], a["rates"])}<div class="lf-fsteps">{steps}</div></div>
+<div class="label">{esc(a["play_label"])}</div>
+<div class="lf-row"><div class="lf-play">{play}</div>
+<div class="lf-rep"><div class="h"><span>{esc(r["kicker"])}</span><span>{esc(r["tag"])}</span></div>
+<div class="t">{esc(r["title"])}</div><div class="k">{k}</div>{report_svg(r["weeks"], r["spend"])}
+<div class="lg"><span><i style="background:#3C5F91"></i>{esc(r["bars"])}</span><span><i style="background:{GOLD}"></i>{esc(r["line"])}</span></div>
+<div class="note">{esc(r["note"])}</div></div></div>
+<div class="foot" style="margin-top:auto;padding-top:10px"><span class="s">{esc(a["sources"])}</span><span>1 / 2</span></div>
+</section>"""
+
+
 def page_two_auto(d: dict) -> str:
     """Ads-first page two: the automation that turns the people the ads bring into kept appointments, then the
     contact."""
@@ -628,7 +800,13 @@ def page_two_auto(d: dict) -> str:
 
 def build_html(d: dict) -> str:
     title = f"{d['brand']} overview, edition {d.get('edition', '')}"
-    pages = page_one_ads(d) + page_two_auto(d) if d.get("layout") == "ads-first" else page_one(d) + page_two(d)
+    layout = d.get("layout")
+    if layout == "leads-first":
+        pages = page_one_leads(d) + page_two_auto(d)
+    elif layout == "ads-first":
+        pages = page_one_ads(d) + page_two_auto(d)
+    else:
+        pages = page_one(d) + page_two(d)
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
             f"<style>{fonts_css()}\n{CSS}</style></head><body>{pages}</body></html>")
 
