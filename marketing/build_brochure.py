@@ -429,6 +429,33 @@ h1 em {{ font-style: italic; font-weight: 400; color: {GOLD_L}; }}
 .flow em {{ display: block; font-family: BSerif; font-style: italic; color: {GOLD}; font-size: 13pt; }}
 .flow b {{ color: {NAVY}; }}
 .af2-head {{ margin-top: 0.16in; }}
+.chips-line {{ position: relative; margin-top: 12px; color: {GOLD_L}; font-size: 8.2pt; letter-spacing: 1.1px;
+               text-transform: uppercase; font-weight: 700; }}
+.funnel {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }}
+.fs {{ position: relative; padding: 12px 22px 12px 26px; color: #fff; min-height: 1.18in;
+       clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%); }}
+.fs1 {{ background: {NAVY2}; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+        border-radius: 12px 0 0 12px; padding-left: 16px; }}
+.fs2 {{ background: {NAVY}; margin-left: -6px; }}
+.fs3 {{ background: #0E1F3A; margin-left: -6px; }}
+.fs4 {{ background: {GOLD}; margin-left: -6px; }}
+.fs .k {{ font-size: 7.2pt; letter-spacing: 1.2px; white-space: nowrap; text-transform: uppercase; font-weight: 700; color: {GOLD_L}; }}
+.fs4 .k {{ color: {NAVY}; }}
+.fs b {{ display: block; font-family: BSerif; font-weight: 600; font-size: 13.2pt; line-height: 1.15; margin-top: 4px; }}
+.fs p {{ font-size: 8.6pt; color: #C9D3E2; margin-top: 3px; line-height: 1.3; }}
+.fs4 p {{ color: {NAVY}; }}
+.two {{ display: grid; grid-template-columns: 1fr 3.05in; gap: 22px; margin-top: 0.2in; }}
+.inc {{ list-style: none; display: grid; gap: 7px; }}
+.inc li {{ display: flex; gap: 8px; align-items: flex-start; font-size: 9.3pt; color: {GREY}; line-height: 1.33; }}
+.inc li svg {{ flex: none; margin-top: 1px; }}
+.inc li b {{ color: {NAVY}; }}
+.dash svg {{ width: 100%; height: auto; display: block; }}
+.stat {{ margin-top: 0.18in; display: flex; align-items: center; gap: 18px; border-top: 1px solid {LINE};
+         border-bottom: 1px solid {LINE}; padding: 10px 4px; }}
+.stat .v {{ font-family: BSerif; font-weight: 600; font-size: 34pt; color: {GOLD}; line-height: 1; flex: none; }}
+.stat .v sup {{ font-family: BSans; font-size: 9pt; color: {GREY}; vertical-align: top; }}
+.stat .t {{ font-size: 10pt; color: {GREY}; line-height: 1.4; }}
+.stat .t b {{ color: {NAVY}; }}
 .ads1 .label {{ margin: 0.19in 0 10px; }}
 .af2-head h2 {{ font-family: BSerif; font-weight: 500; font-size: 25pt; line-height: 1.1; color: {NAVY}; }}
 .af2-head h2 em {{ color: {GOLD}; }}
@@ -637,29 +664,56 @@ def amount(text: str) -> str:
     return esc(text)
 
 
+def dashboard_svg() -> str:
+    """The monthly performance report as a picture: four KPI cards with trend lines and a weekly bar chart. Labels
+    only, no figures (we promise no results)."""
+    cards = ""
+    for i, (label, pts) in enumerate((("Leads", "4,30 22,26 40,27 58,18 76,15 94,8"),
+                                      ("Cost per lead", "4,8 22,12 40,10 58,18 76,20 94,26"),
+                                      ("Booked patients", "4,30 22,27 40,22 58,20 76,12 94,9"),
+                                      ("Return on ad spend", "4,28 22,25 40,20 58,21 76,14 94,10"))):
+        x, y = 12 + (i % 2) * 150, 40 + (i // 2) * 62
+        cards += (f'<rect x="{x}" y="{y}" width="140" height="54" rx="8" fill="#fff" stroke="{LINE}"/>'
+                  f'<text x="{x + 10}" y="{y + 17}" font-family="BSans" font-size="9.5" font-weight="600" '
+                  f'fill="{GREY}">{label}</text>'
+                  f'<rect x="{x + 10}" y="{y + 26}" width="34" height="9" rx="2" fill="{NAVY}"/>'
+                  f'<rect x="{x + 10}" y="{y + 39}" width="22" height="5" rx="2" fill="{GOLD_L}"/>'
+                  f'<g transform="translate({x + 42} {y + 12})"><polyline points="{pts}" fill="none" '
+                  f'stroke="{GOLD}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>')
+    bars = "".join(f'<rect x="{24 + i * 24}" y="{250 - h}" width="14" height="{h}" rx="2" '
+                   f'fill="{NAVY if i % 2 else SKY_D}"/>' for i, h in enumerate((22, 27, 25, 33, 37, 35, 43, 47, 45, 52, 56, 62)))
+    return (f'<svg viewBox="0 0 312 270" xmlns="http://www.w3.org/2000/svg">'
+            f'<rect x="1" y="1" width="310" height="268" rx="14" fill="{IVORY}" stroke="{LINE}"/>'
+            f'<circle cx="18" cy="17" r="4" fill="{GOLD}"/><circle cx="31" cy="17" r="4" fill="{GOLD_L}"/>'
+            f'<text x="46" y="21" font-family="BSans" font-size="10" font-weight="700" fill="{NAVY}" '
+            f'letter-spacing="1.2">MONTHLY PERFORMANCE REPORT</text>{cards}'
+            f'<text x="12" y="176" font-family="BSans" font-size="9.5" font-weight="600" fill="{GREY}">'
+            f'Enquiries per week (calls, forms, WhatsApp)</text>{bars}'
+            f'<line x1="14" y1="250.5" x2="300" y2="250.5" stroke="{LINE}"/></svg>')
+
+
 def page_one_ads(d: dict) -> str:
-    """Ads-first page one: what the ad campaigns do, from what budget, on which platforms, and how we run them."""
+    """Ads-first page one: performance ad campaigns built for leads - the offer and budget, the funnel, what every
+    campaign includes, the monthly report, and the speed-to-lead fact our receptionist answers."""
     a = d["ads_page"]
-    chans = "".join(f'<div class="ch"><span class="i">{icon(c["icon"], 19, "#fff", 1.9)}</span><b>{esc(c["name"])}</b>'
-                    f'<p>{esc(c["text"])}</p></div>' for c in a["channels"])
-    bens = "".join(f'<div class="b"><div class="art">{ART[b["art"]]()}</div><div class="t"><b>{esc(b["title"])}</b>'
-                   f'<p>{esc(b["text"])}</p></div></div>' for b in a["benefits"])
-    flow = "".join(f'<div><em>0{i}</em><b>{esc(f["title"])}</b> {esc(f["text"])}</div>'
-                   for i, f in enumerate(a["flow"], start=1))
     pr = a["price"]
+    funnel = "".join(f'<div class="fs fs{i}"><div class="k">{esc(f["kpi"])}</div><b>{esc(f["title"])}</b>'
+                     f'<p>{esc(f["text"])}</p></div>' for i, f in enumerate(a["funnel"], start=1))
+    inc = "".join(f'<li>{icon("check", 16, GOLD, 2.6)}<span><b>{esc(x["title"])}</b> {esc(x["text"])}</span></li>'
+                  for x in a["included"])
+    stat = a["stat"]
     return f"""<section class="page ads1">{top(d)}
 <div class="af-hero"><div><div class="eyebrow">{esc(a["eyebrow"])}</div>
-<h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p></div>
-<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt{" long" if len(pr["amount"]) > 4 else ""}">{amount(pr["amount"])}<small>{esc(pr["per"])}</small></div>
+<h1>{headline(a["headline"])}</h1><p class="sub">{esc(a["subline"])}</p>
+<div class="chips-line">{esc(a["channels_line"])}</div></div>
+<div class="price"><div class="from">{esc(pr["from"])}</div><div class="amt">{esc(pr["amount"])}<small>{esc(pr["per"])}</small></div>
 <div class="note">{esc(pr["note"])}</div></div></div>
-<div class="label">{esc(a["channels_label"])}</div>
-<div class="chan">{chans}</div>
-<div class="anyp"><span class="i">{icon("plus", 15, "#fff", 2.2)}</span>{esc(a["any_platform"])}</div>
-<div class="label">{esc(a["benefits_label"])}</div>
-<div class="ben">{bens}</div>
-<div class="label">{esc(a["flow_label"])}</div>
-<div class="flow">{flow}</div>
-<div class="foot" style="margin-top:auto;padding-top:12px"><span class="s">{esc(a["sources"])}</span><span>1 / 2</span></div>
+<div class="label">{esc(a["funnel_label"])}</div>
+<div class="funnel">{funnel}</div>
+<div class="two"><div><div class="label" style="margin-top:0">{esc(a["included_label"])}</div><ul class="inc">{inc}</ul></div>
+<div><div class="label" style="margin-top:0">{esc(a["report_label"])}</div><div class="dash">{dashboard_svg()}</div></div></div>
+<div class="stat"><div class="v">{esc(stat["value"])}<sup>1</sup></div><div class="t"><b>{esc(stat["title"])}</b> {esc(stat["text"])}</div></div>
+<div class="foot" style="margin-top:auto;padding-top:10px"><span class="s">{esc(a["sources"])}</span><span>1 / 2</span></div>
 </section>"""
 
 

@@ -3,7 +3,7 @@
  "brand": "Aurenflow",
  "tagline": "Automation for healthcare",
  "eyebrow": "For doctors, clinics & healthcare workers",
- "edition": "CG-INT-v5",
+ "edition": "CG-INT-v6",
  "headline": "Every call answered. Every follow-up kept.",
  "subline": "A receptionist that answers your clinic's phone and messages day and night, books and reminds every visit, grows your Google reviews, and ad campaigns that bring new patients in.",
  "figures": [
@@ -155,77 +155,81 @@
  },
  "layout": "ads-first",
  "ads_page": {
-  "eyebrow": "Ad campaigns for clinics and doctors",
-  "headline": "Be the clinic your neighbourhood finds first.",
-  "subline": "Your ads on Google, Facebook, Instagram and WhatsApp, run for you: a big boost to your name and trust nearby, and more new patients.",
+  "eyebrow": "Performance ad campaigns for clinics",
+  "headline": "Ad campaigns built to fill your appointment book.",
+  "subline": "Lead-generation campaigns on Google, Meta and YouTube, optimised for one result: qualified patient enquiries at the lowest cost per lead, tracked all the way to the booked appointment.",
+  "channels_line": "Google · Facebook · Instagram · WhatsApp · YouTube",
   "price": {
-   "from": "Ads from just",
+   "from": "Ad spend from",
    "amount": "$100",
-   "per": "a month",
-   "note": "About $5 on each day you are open. Paid straight to Google or Meta; pause any time."
+   "per": "per month",
+   "note": "About $5 a day on the days you are open. Paid directly to Google or Meta. Scale up or pause any time."
   },
-  "channels_label": "Where your patients will see you",
-  "channels": [
+  "funnel_label": "The lead engine we build for your clinic",
+  "funnel": [
    {
-    "icon": "search",
-    "name": "Google Search & Maps",
-    "text": "At the top when someone nearby searches for the care you give."
+    "kpi": "Impressions",
+    "title": "Targeting",
+    "text": "High-intent searches and geo-targeted audiences around your clinic."
    },
    {
-    "icon": "people",
-    "name": "Facebook & Instagram",
-    "text": "Your clinic in the feeds of people who live around you."
+    "kpi": "Click-through",
+    "title": "Ads that convert",
+    "text": "Search, social and video creatives, A/B tested every week."
    },
    {
-    "icon": "chat",
-    "name": "WhatsApp",
-    "text": "One tap on the ad opens a chat with your clinic to book."
+    "kpi": "Cost per lead",
+    "title": "Lead capture",
+    "text": "Click-to-call, click-to-WhatsApp and a landing page built to convert."
    },
    {
-    "icon": "play",
-    "name": "YouTube",
-    "text": "Short videos about your clinic, shown in your area."
+    "kpi": "Cost per patient",
+    "title": "Booked patients",
+    "text": "Every enquiry answered in seconds, 24/7, and booked in."
    }
   ],
-  "any_platform": "Or any other platform you want: we run it there too.",
-  "benefits_label": "What it does for your clinic",
-  "benefits": [
+  "included_label": "Every campaign includes",
+  "included": [
    {
-    "art": "social",
-    "title": "Known in your area",
-    "text": "Thousands of people around you see your clinic, your doctors and your services."
+    "title": "Keyword & competitor research",
+    "text": "for your services and area."
    },
    {
-    "art": "approve",
-    "title": "Trusted before the visit",
-    "text": "Clear, factual ads: who you are, what you treat, where and when."
+    "title": "Geo-targeting",
+    "text": "by radius, postcode and the hours you are open."
    },
    {
-    "art": "receptionist",
-    "title": "More leads and patients",
-    "text": "More enquiries every week, each answered day and night and turned into bookings."
+    "title": "Ad copy & creatives",
+    "text": "written, designed and A/B tested."
+   },
+   {
+    "title": "Conversion tracking",
+    "text": "of calls, forms and WhatsApp chats."
+   },
+   {
+    "title": "Retargeting",
+    "text": "of people who visited but did not book."
+   },
+   {
+    "title": "A landing page",
+    "text": "that turns clicks into enquiries."
+   },
+   {
+    "title": "Weekly bid & budget optimisation",
+    "text": "to lower your cost per lead."
+   },
+   {
+    "title": "Health-advertising compliance",
+    "text": "you approve every ad first."
    }
   ],
-  "flow_label": "How we run your ads",
-  "flow": [
-   {
-    "title": "We plan",
-    "text": "who to reach, how far around you, and the budget."
-   },
-   {
-    "title": "You approve",
-    "text": "every ad before it goes live."
-   },
-   {
-    "title": "We run it",
-    "text": "and adjust it every week to get more from each dollar."
-   },
-   {
-    "title": "You see it",
-    "text": "a simple monthly report: spend, calls and bookings."
-   }
-  ],
-  "sources": "$100 a month = about $5 a day on 20 open days. Minimum budgets are set by Google and Meta. Our service is quoted separately. Ads follow your country's health-advertising rules."
+  "report_label": "What you see every month",
+  "stat": {
+   "value": "7×",
+   "title": "more likely to win a lead answered within the hour.",
+   "text": "Our receptionist answers every call and message from your ads in seconds, day and night, so the leads you pay for turn into patients."
+  },
+  "sources": "1. Oldroyd et al., \"The Short Life of Online Sales Leads\", Harvard Business Review, 2011. Minimum budgets are set by Google and Meta; our management fee is quoted separately. No results are guaranteed."
  },
  "auto_page": {
   "eyebrow": "And when they call, everything runs by itself",
