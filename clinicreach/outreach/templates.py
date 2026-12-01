@@ -27,7 +27,8 @@ _WHAT = ("We set that up for your clinic: a receptionist that answers every call
          "books the visit and sends the reminder. {extra} It handles appointments only and never "
          "gives medical advice; anything clinical is passed to you.")
 
-ADS_LINE = "We also run Google, Facebook, Instagram and WhatsApp ads that bring in new patients, and build websites."
+ADS_LINE = "We also run lead-generation ad campaigns on Google, Facebook, Instagram and WhatsApp, and build websites."
+CONTROL_LINE = "You decide what the receptionist may say and hear it before any patient does. "
 # India (the owner, 30 Nov 2026): the ads as well; no "Google" in an Indian e-mail (no review offer can be read in)
 WEBSITE_LINE = "We also build websites and run WhatsApp, Facebook and Instagram ads."
 
@@ -291,7 +292,7 @@ EN = {
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. You decide what the receptionist may say and hear it before any patient does. {extra_offer}
+A short follow-up on my note about {topic}. In plain numbers: {math}. {control_line}{extra_offer}
 
 {cta2}
 
@@ -357,7 +358,7 @@ The easiest next step is a 15-minute call.{booking_line} Just reply with a day a
 }
 LANGS = {"en": EN}
 
-PLACEHOLDERS = {"greeting", "extra_offer", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
+PLACEHOLDERS = {"greeting", "extra_offer", "control_line", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
                 "address_line", "source_line", "booking_line", "whatsapp_line", "whatsapp_cta", "whatsapp_or",
@@ -462,6 +463,9 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     # the website. (The first e-mail has no room left under the 130-word limit; the attached PDF shows the ads.)
     india = (lead.country or "US").upper() == "IN"
     ctx["extra_offer"] = render(WEBSITE_LINE if india else t.get("ads_line", ADS_LINE), ctx)
+    # Outside India the ads line takes the place of this sentence (the attached PDF says it), so the follow-up stays
+    # under 90 words even for a long clinic name; India's follow-up is unchanged.
+    ctx["control_line"] = CONTROL_LINE if india else ""
     ctx["math"] = render(g["math"], ctx)
     attached = bool((o.get("email") or {}).get("attach_overview"))
     ctx["cta"] = render(pick(t["cta_attached"] if attached else t["cta"], seed + "|c"), ctx)
