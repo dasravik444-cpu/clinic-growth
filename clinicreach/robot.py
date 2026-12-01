@@ -58,8 +58,10 @@ JOBS = {
     "hunt": Job("hunt", "e-mail hunt", ("21:15",), 60, "ROBOT_HUNT", 2.0),
     "emails": Job("emails", "e-mail run", ("hourly:35",), 58, "ROBOT_EMAILS", 0.75),
     "clinics": Job("clinics", "clinics' patient messages", ("hourly:20",), 14, "ROBOT_CLINICS", 0.5),
+    # the owner, 1 Dec 2026: every morning at 8 the last 24 hours, by e-mail to NOTIFY_EMAIL (clinicreach/summary.py)
+    "summary": Job("summary", "daily summary", ("08:00",), 10, "ROBOT_SUMMARY", 6.0),
 }
-PRIORITY = ["emails", "clinics", "update", "backup", "leads", "hunt"]
+PRIORITY = ["emails", "summary", "clinics", "update", "backup", "leads", "hunt"]
 
 
 def data() -> Path:
@@ -349,6 +351,8 @@ def command(job: Job, settings: dict) -> list[str]:
         return [*run, "hunt", "--minutes", "45"]
     if job.name == "clinics":
         return [*run, "clinic", "run", "--all"]
+    if job.name == "summary":
+        return [*run, "summary", "--send"]
     return [*run, "emails"]
 
 
@@ -491,7 +495,7 @@ def timetable_text(now: float | None = None) -> str:
     lines = [f"Robot: {'RUNNING' if alive else 'not running'}"
              + (f" - working on: {JOBS[st['current']].title}" if alive and st.get("current") in JOBS else ""),
              f"Times are {settings.get('ROBOT_TZ') or 'Asia/Kolkata'} time.", ""]
-    for name in ("emails", "clinics", "leads", "hunt", "update", "backup"):
+    for name in ("emails", "summary", "clinics", "leads", "hunt", "update", "backup"):
         job = JOBS[name]
         rec = (st.get("jobs") or {}).get(name, {})
         on = switched_on(job, settings)

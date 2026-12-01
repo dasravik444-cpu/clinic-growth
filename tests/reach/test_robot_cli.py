@@ -40,6 +40,8 @@ def test_emails_come_before_the_other_jobs_and_a_switched_off_job_never_runs():
     now = ts("2026-11-11 08:36")
     assert robot.pick_due(now, {}, {})[0].name == "emails"
     done = {"jobs": {"emails": {"slot": ts("2026-11-11 08:35")}}}
+    assert robot.pick_due(now, done, {})[0].name == "summary"          # the 8 o'clock summary (1 Dec 2026)
+    done["jobs"]["summary"] = {"slot": ts("2026-11-11 08:00")}
     assert robot.pick_due(now, done, {})[0].name == "clinics"
     done["jobs"]["clinics"] = {"slot": ts("2026-11-11 08:20")}
     assert robot.pick_due(now, done, {})[0].name == "update"
@@ -292,3 +294,43 @@ def test_the_watchdog_script_warns_on_silence_and_leaves_a_robot_switched_off_by
     text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
     assert "everyMinutes(15)" in text and "SILENT_MINUTES = 45" in text and "'off:'" in text
     assert "Robot Health" in text and "@gmail.com';" in text and "your.address@gmail.com" in text   # no real address
+
+
+def test_the_daily_summary_counts_the_last_24_hours_and_goes_out_at_8(tmp_path, monkeypatch):
+    """The owner, 1 Dec 2026: every morning at 8, the last 24 hours - sent, delivered, replies, interested."""
+    from outreach_helpers import outreach_config
+
+    from clinicreach import summary as SM
+    from clinicreach.mail.base import InboxEvent
+
+    clock = Clock("2026-11-10 10:00")
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    leads = make_leads(5)
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=outreach_config(), max_emails=5).run()
+    mb.inbox += [InboxEvent("reply", leads[0].emails[0], "positive", "Yes please, tell me more."),
+                 InboxEvent("reply", leads[1].emails[0], "negative", "No thanks."),
+                 InboxEvent("bounce", leads[2].emails[0], "", "")]
+    clock.sleep(3600)
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=outreach_config(), max_emails=0).run()
+    d = SM.collect(store, clock.now() - 86400, clock.now() + 1)
+    assert (d["sent"], d["first"], d["bounced"], d["delivered"]) == (5, 5, 1, 4)
+    assert (d["replied"], d["positive"], d["negative"], d["other"]) == (2, 1, 1, 0)
+    assert SM.collect(store, clock.now() + 1, clock.now() + 86400)["sent"] == 0       # nothing outside the window
+    from leadgen.util import get_tz
+
+    subject, body = SM.render(d, robot="India robot (cg)", since=clock.now() - 86400, until=clock.now(),
+                              tz=get_tz("Asia/Kolkata"), boxes=["sender1@gmail.com: 5 sent"], jobs=[])
+    assert "5 sent, 2 replies, 1 interested" in subject
+    assert "Delivered:        4" in body and "[INTERESTED]" in body and "Yes please, tell me more." in body
+    # the robot's 8 o'clock job runs  cg summary --send
+    job = robot.JOBS["summary"]
+    assert robot.job_times(job, {}) == ("08:00",) and robot.command(job, {})[-2:] == ["summary", "--send"]
+    # cg summary --send e-mails it to NOTIFY_EMAIL through the robot's mailbox
+    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
+    sent = []
+    monkeypatch.setattr(robot, "send_alert", lambda settings, subject, body: sent.append((subject, body)) or True)
+    import argparse
+
+    assert cli.cmd_summary(argparse.Namespace(send=True)) == 0
+    assert len(sent) == 1 and "last 24 hours" in sent[0][0] and "Delivered:" in sent[0][1]
