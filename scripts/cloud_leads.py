@@ -122,7 +122,8 @@ def run(slugs: list[str]) -> None:
         base, cc = os.path.dirname(hits[0]), os.path.basename(os.path.dirname(hits[0]))
         cfg = os.path.join(WORK, f"{slug}.toml")
         with open(cfg, "w") as f:                       # the city's settings, minus everything that needs open internet
-            f.write(f'include = ["{ROOT}/config/shared/categories.toml", "{base}/_base.toml", "{hits[0]}"]\n'
+            extra = "" if cc == "in" else f'"{ROOT}/config/shared/categories-intl.toml", '   # the world robot's practices
+            f.write(f'include = ["{ROOT}/config/shared/categories.toml", {extra}"{base}/_base.toml", "{hits[0]}"]\n'
                     "[plan]\ndays = 1\n[enrich]\nwebsite = false\nemail_hunt = false\nemail_archive = false\n"
                     "check_email_mx = false\napi_enrich = false\n[sheets]\nenabled = false\n[runtime]\ntime_budget_minutes = 40\n")
         db = os.path.join(ROOT, "state", f"{cc}-{slug}.sqlite")
