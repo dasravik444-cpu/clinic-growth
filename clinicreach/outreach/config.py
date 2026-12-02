@@ -48,6 +48,9 @@ DEFAULTS: dict = {
         # the new Gmail's test landed in spam; an attachment from an unknown new sender is a strong spam signal). They
         # offer the overview instead; a "yes" gets it at once. settings.txt ATTACH_AFTER_DAYS overrides (0 = always).
         "attach_after_days": 7,
+        # The India robot attaches from the first day (owner, 1 Dec 2026, adding the second India Gmail: "Make sure you
+        # attach the PDF to this Gmail account"). ATTACH_AFTER_DAYS in its settings.txt still overrides.
+        "attach_after_days_india": 0,
         "boost_categories": [],
         "exclude_categories": ["hospital"],   # found for the consultant search, never written to
     },
@@ -175,6 +178,8 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
         except tomllib.TOMLDecodeError as exc:
             raise OutreachConfigError(f"{path} is not valid TOML: {exc}") from exc
     o = _merge(DEFAULTS, raw)
+    if (robot or (S_robot(settings) if settings is not None else "") or "india") == "india":
+        o["email"]["attach_after_days"] = int(o["email"].get("attach_after_days_india") or 0)
     if settings:
         from .. import settings as S
 

@@ -627,3 +627,8 @@ def test_a_new_mailbox_offers_the_pdf_until_it_has_sent_on_enough_days(tmp_path,
     assert "attached" in body_text(news[-1])
     from clinicreach.outreach import config as C
     assert C.load(settings={"ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0
+    # the India robot attaches from day one (owner, 1 Dec 2026); the world robot waits; settings.txt decides for both
+    assert C.load(settings={"ROBOT": "india", "MARKETS": "in"})["email"]["attach_after_days"] == 0
+    assert C.load(settings={"ROBOT": "intl"})["email"]["attach_after_days"] == 7
+    assert C.load(settings={"ROBOT": "india", "ATTACH_AFTER_DAYS": "7"})["email"]["attach_after_days"] == 7
+    assert C.load(settings={"ROBOT": "intl", "ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0

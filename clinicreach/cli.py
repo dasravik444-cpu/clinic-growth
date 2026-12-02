@@ -926,7 +926,7 @@ def print_sheet(s: dict) -> None:
 # ---------------------------------------------------------------------------------------------------- brochure
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
             "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF", "FOLLOW_UP_DAYS",
-            "HEALTHCHECK_URL", "ROBOT_HEALTH", "DIGEST_EMAIL", "ROBOT_DIGEST_TIME")
+            "HEALTHCHECK_URL", "ROBOT_HEALTH", "DIGEST_EMAIL", "ROBOT_DIGEST_TIME", "ATTACH_AFTER_DAYS")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
@@ -967,6 +967,9 @@ def cmd_set(a) -> int:
     if key == "ATTACH_PDF":
         print("First e-mails " + ("now carry the overview PDF (the one  cg pdf  put in place) and ask for a call."
                                   if value.lower() in ("yes", "true", "1", "on") else "carry no PDF; it goes to whoever replies \"yes\"."))
+    if key == "ATTACH_AFTER_DAYS":
+        print("A mailbox now attaches the PDF " + ("from its first day." if value.strip() in ("", "0") else
+              f"once it has sent on {value.strip()} days; before that its first e-mails offer the PDF instead."))
     if key == "LIVE":
         print("Sending is " + ("ON: e-mails go out in the clinics' working hours." if value.lower() == "yes"
                                else "OFF: e-mails are only prepared (Email Preview tab)."))

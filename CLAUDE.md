@@ -71,7 +71,9 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
   the texts then say it is attached and ask for a call (`cta_attached`). Default no. A new mailbox sends its first
   e-mails without the PDF (offering it; follow-ups too) until it has sent on `attach_after_days` days (default 7,
-  settings ATTACH_AFTER_DAYS; owner, 1 Dec 2026: the new Gmail's test landed in spam).
+  settings ATTACH_AFTER_DAYS; owner, 1 Dec 2026: the new Gmail's test landed in spam). The India robot attaches from
+  day one (`attach_after_days_india = 0`; owner, 1 Dec 2026, adding the second India Gmail: "Make sure you attach the
+  PDF to this Gmail account"); `cg set ATTACH_AFTER_DAYS 7` gives it the wait too.
 - Every lead gets 3 e-mails (owner, 30 Nov 2026): the first, then follow-ups 1 and 2 days later (`follow_up_days =
   [1, 2]`, settings FOLLOW_UP_DAYS overrides), never two to one clinic within 20 hours (`MIN_HOURS_SAME_CLINIC`). The
   India robot also works Saturdays (`days_india`).
