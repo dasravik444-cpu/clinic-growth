@@ -15,7 +15,8 @@ import random
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from datetime import time as dt_time
 from pathlib import Path
 
 from leadgen.country import PACKS
@@ -47,6 +48,7 @@ WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
 MIN_HOURS_SAME_CLINIC = 20   # never two e-mails to one clinic closer than this
+EARLY_ON_THE_DAY = (24 - MIN_HOURS_SAME_CLINIC) * 3600   # a follow-up may go this much earlier in the day than the first
 # A shop that the map data files under a health category ("Springfit Mattress Store" as a dental clinic, 1 Dec 2026):
 # a shop word and no word of a practice in its name means it is not written to.
 SHOP_WORDS = re.compile(r"\b(mattress(?:es)?|furniture|stores?|shop|mart|pharmacy|pharma|chemists?|druggists?|"
@@ -592,6 +594,8 @@ class Engine:
                 continue                # stays due: its mailbox is full or paused, or their office is closed
             out.append(Item("followup", t["step"] + 1, t["email"], lead, t, t["mailbox"]))
             left[t["mailbox"]] -= 1
+        if not manual:
+            self._keep_room_for_follow_ups(left, quotas, now)
         if not any(v > 0 for v in left.values()):
             return out
         # 2. first e-mails, best leads first
@@ -657,6 +661,22 @@ class Engine:
                 if tried and self.live:
                     self._set_status(lead, STATUS_SKIPPED)     # every address it has was refused by the checker
         return out
+
+    def _keep_room_for_follow_ups(self, left: dict, quotas: dict, now: float) -> None:
+        """First e-mails take only what today's limit has left after the follow-ups that come due later today (owner,
+        30 Nov 2026: every clinic gets its three e-mails; 2 Dec 2026: no follow-up had gone out, the first e-mails of
+        the morning had used each day's room)."""
+        day = self._day(now)
+        end = datetime.combine(date.fromisoformat(day) + timedelta(days=1), dt_time(),
+                               get_tz(self.o["email"]["day_tz"])).timestamp()
+        for key in left:
+            if left[key] <= 0:
+                continue
+            later = int(self.store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND mailbox=? AND "
+                                          "next_due>? AND next_due<?", (key, now, end), 0) or 0)
+            if later:
+                today = int(self.caps.get(key) or 0) - self.store.sent_on(key, day) - (quotas[key] - left[key])
+                left[key] = min(left[key], max(0, today - later))
 
     def _stub(self, t) -> Lead:
         market = self.markets.get(t["market"] or "")
@@ -822,7 +842,10 @@ class Engine:
                 self._set_status(lead, STATUS_BOUNCED)
                 return
             if item.thread is None:
-                next_due = now + fu[0] * 86400 if fu else None
+                # on the plan's day, from 20 hours after this e-mail: a first e-mail of the afternoon has its
+                # follow-up due in the next late morning, not the next afternoon, when the clinic may close before
+                # it goes (2 Dec 2026)
+                next_due = now + fu[0] * 86400 - EARLY_ON_THE_DAY if fu else None
                 self.store.conn.execute(
                     "INSERT INTO threads(email,lead_key,lead_id,business,domain,market,mailbox,stage,step,subject,msgids,"
                     "first_sent,last_sent,next_due,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -837,7 +860,8 @@ class Engine:
                 more = step - 1 < len(fu)        # follow-ups sent so far = step - 1
                 # by the plan (days after the first e-mail), but never within 20 hours of this one: a follow-up held
                 # over a weekend or a holiday does not bring the next one on the same day
-                next_due = max(t["first_sent"] + fu[step - 1] * 86400, now + MIN_HOURS_SAME_CLINIC * 3600) if more else None
+                next_due = max(t["first_sent"] + fu[step - 1] * 86400 - EARLY_ON_THE_DAY,
+                               now + MIN_HOURS_SAME_CLINIC * 3600) if more else None
                 self.store.conn.execute("UPDATE threads SET step=?, msgids=?, last_sent=?, next_due=?, stage=?, updated_at=? "
                                         "WHERE email=?", (step, jdump(ids), now, next_due,
                                                           "active" if more else "completed", now, addr))

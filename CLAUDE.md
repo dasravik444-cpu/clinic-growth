@@ -76,7 +76,11 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   PDF to this Gmail account"); `cg set ATTACH_AFTER_DAYS 7` gives it the wait too.
 - Every lead gets 3 e-mails (owner, 30 Nov 2026): the first, then follow-ups 1 and 2 days later (`follow_up_days =
   [1, 2]`, settings FOLLOW_UP_DAYS overrides), never two to one clinic within 20 hours (`MIN_HOURS_SAME_CLINIC`). The
-  India robot also works Saturdays (`days_india`).
+  India robot also works Saturdays (`days_india`). 2 Dec 2026 (no follow-up had gone out in 4 days): first e-mails
+  leave room for the follow-ups due later that day (`Engine._keep_room_for_follow_ups`), a follow-up falls due 4 hours
+  earlier in the day than the first e-mail's time (`EARLY_ON_THE_DAY`), and after a provider's "daily limit" a mailbox
+  stays at 85% of what the provider allowed for a week, even under the warm-up's first step (`ramp.on_limit`; Gmail
+  stopped the new India account at 21-23 three days running).
 - The wider audience for India (owner, 30 Nov 2026, with ad campaigns): diagnostic centres/labs, psychologists and
   counselling, homeopathy/ayurveda, hearing/speech clinics (keys diagnostics, mind, ayush, speech). India-only
   categories in `scripts/make_markets.py` (INDIA_EXTRA, written into config/in/_base.toml); their own wording groups

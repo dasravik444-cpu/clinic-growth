@@ -219,14 +219,49 @@ def test_the_providers_limit_pauses_that_mailbox_only_and_it_restarts_lower(tmp_
     run_day(store, clock, boxes, mailers, "2026-11-10", leads=leads, o=o)
     assert len(a.sent) == 30 and len([m for _, m in b.sent if str(m["To"]) != "owner@example.org"]) == 50
     st = store.box(a.address)
-    assert "sending limit" in st["pause_reason"] and st["ceiling"] == 50          # never under the first step
+    # under what the provider really allowed, even below the first step (2 Dec 2026: Gmail stopped a new account at
+    # 21 three days running while the old floor kept asking for 50)
+    assert "sending limit" in st["pause_reason"] and st["ceiling"] == 25
     alerts = [m for _, m in b.sent if str(m["To"]) == "owner@example.org"]
     assert alerts and "SENDING PAUSED" in body_text(alerts[0])                    # told through the other mailbox
     a.limit_at = 0
     run_day(store, clock, boxes, mailers, "2026-11-11", leads=leads, o=o)
-    assert len(a.sent) - 30 == 50                       # back at the first step, not at 100
+    assert len(a.sent) - 30 == 25                       # held under the provider's limit for a week
     d = ramp.describe(store, o, box(1), "2026-11-11", clock.now())
-    assert d["ceiling"] == 50 and not d["paused_until"]
+    assert d["ceiling"] == 25 and not d["paused_until"]
+
+
+def test_a_ceiling_saved_by_the_old_rule_is_set_again_from_what_gmail_allowed(tmp_path):
+    """The India mailbox on the tablet: stopped at 21, saved with a ceiling of 50. The next day's limit is 17."""
+    clock = Clock("2026-12-03 10:00", "Asia/Kolkata")
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config()
+    store.set_box("sender1@gmail.com", step=0, cap_day="", ceiling=50, ceiling_until=clock.now() + 5 * 86400,
+                  paused_until=clock.now() - 3600, pause_reason="the provider's sending limit was reached after 21 "
+                  "e-mails in 24 hours (550 5.4.5 Daily user sending limit exceeded.)")
+    assert ramp.today_cap(store, o, box(1), "2026-12-03", clock.now()) == 17
+    assert store.box("sender1@gmail.com")["ceiling"] == 17
+    assert ramp.describe(store, o, box(1), "2026-12-03", clock.now())["ceiling"] == 17
+
+
+def test_first_e_mails_leave_room_for_the_follow_ups_due_later_today(tmp_path):
+    """2 Dec 2026: no follow-up had gone out - each morning the first e-mails used the day's room and the follow-ups,
+    due in the afternoon, found none. Now the first e-mails take only what the day's follow-ups leave."""
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    o = outreach_config(email={"follow_up_days": [1, 2]})
+    leads = make_leads(400)
+    store.set_box(mb.address, step=0, cap_day="", ceiling=12, ceiling_until=clock.now() + 9 * 86400, ceiling_took=14)
+    # day 1, in the afternoon only: 6 first e-mails, whose follow-ups fall due in tomorrow's afternoon
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-11-10", leads=leads, o=o, hours=range(15, 17))
+    first_day = [str(m["To"]) for _, m in mb.sent]
+    assert 0 < len(first_day) <= 12
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-11-11", leads=leads, o=o)
+    day2 = [m for _, m in mb.sent[len(first_day):]]
+    follow = [str(m["To"]) for m in day2 if str(m["Subject"]).startswith("Re: ")]
+    assert sorted(follow) == sorted(first_day)          # every one of yesterday's clinics got its follow-up
+    assert len(day2) <= 12
 
 
 def test_a_spam_block_stops_the_mailbox_for_two_days(tmp_path):

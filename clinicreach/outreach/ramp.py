@@ -20,9 +20,15 @@ Everything is kept per mailbox in the outreach memory (Store.box), so a restart 
 """
 from __future__ import annotations
 
+import re
+
 from .store import Store
 
 WEEK = 7 * 86400
+# After a provider's limit or spam block the mailbox stays under what the provider really allowed, however low that is
+# (2 Dec 2026: Gmail stopped a new account at 21, three days running, while the old floor kept the limit at 50).
+MIN_CEILING = 5
+_LIMIT_TOOK = re.compile(r"sending limit was reached after (\d+) e-mails")
 
 
 def steps_for(o: dict, box) -> list[int]:
@@ -44,6 +50,7 @@ def today_cap(store: Store, o: dict, box, day: str, now: float) -> int:
     st = store.box(box.key)
     if st.get("cap_day") == day:
         return int(st["cap"])
+    st = _old_ceiling(store, box, st, now)
     steps = steps_for(o, box)
     step = int(st.get("step") or 0)
     last = st.get("cap_day")
@@ -63,6 +70,19 @@ def today_cap(store: Store, o: dict, box, day: str, now: float) -> int:
         cap = min(cap, max(1, int(st["ceiling"])))
     store.set_box(box.key, step=step, cap_day=day, cap=cap)
     return cap
+
+
+def _old_ceiling(store: Store, box, st: dict, now: float) -> dict:
+    """A ceiling set before 2 Dec 2026 never went under the warm-up's first step (50), even when the provider had
+    stopped the mailbox at 21. Set it again from what the provider really allowed (in the pause's own words)."""
+    if st.get("ceiling") and now < float(st.get("ceiling_until") or 0) and not st.get("ceiling_took"):
+        m = _LIMIT_TOOK.search(str(st.get("pause_reason") or ""))
+        if m:
+            took = int(m.group(1))
+            ceiling = max(MIN_CEILING, int(took * 0.85))
+            if ceiling < int(st["ceiling"]):
+                return store.set_box(box.key, ceiling=ceiling, ceiling_took=took)
+    return st
 
 
 def allowance(store: Store, o: dict, box, day: str, now: float) -> tuple[int, str]:
@@ -100,18 +120,18 @@ def on_limit(store: Store, o: dict, box, day: str, now: float, detail: str) -> f
     """The provider refused with "daily sending limit". Returns when sending may start again."""
     steps = steps_for(o, box)
     took = store.sent_since(box.key, now - 86400)
-    ceiling = max(steps[0], int(took * 0.85))
+    ceiling = max(MIN_CEILING, int(took * 0.85))           # under what the provider allowed, not the first step
     step = min(max(0, int(store.box(box.key).get("step") or 0) - 1), _step_under(steps, ceiling))
     return _pause(store, box.key, now, float(o["brakes"]["limit_pause_hours"]),
                   f"the provider's sending limit was reached after {took} e-mails in 24 hours ({detail[:120]})", day,
-                  step=step, cap_day="", ceiling=ceiling, ceiling_until=now + WEEK)
+                  step=step, cap_day="", ceiling=ceiling, ceiling_until=now + WEEK, ceiling_took=took)
 
 
 def on_blocked(store: Store, o: dict, box, day: str, now: float, detail: str) -> float:
     """The provider refused a message as spam / policy. The strongest warning there is."""
     steps = steps_for(o, box)
     took = store.sent_since(box.key, now - 86400)
-    ceiling = max(steps[0], took // 2)
+    ceiling = max(MIN_CEILING, took // 2)
     step = min(int(store.box(box.key).get("step") or 0) // 2, _step_under(steps, ceiling))
     return _pause(store, box.key, now, float(o["brakes"]["blocked_pause_hours"]),
                   f"the provider blocked a message as spam ({detail[:140]})", day,
