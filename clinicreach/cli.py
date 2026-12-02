@@ -9,6 +9,7 @@
     test A@x.com B@y.com  the spam test: the next first e-mail from every mailbox, only to your own addresses
     leads                 find businesses in the next city, then hunt for missing e-mail addresses
     hunt                  more e-mail hunting in cities searched before
+    confirm               check the next clinics' e-mail addresses on their own websites (the robot: nightly)
     status                mailboxes (warm-up, pauses), leads per city, e-mails and replies
     report                e-mails per day, bounces, replies, and who is waiting for your answer
     resume                end a sending pause now
@@ -303,6 +304,9 @@ def print_summary(summary: dict, sent_log: list) -> None:
           f"addresses refused by the checker {s['skipped']};  WhatsApp queued {s['wa_queued']}")
     if s.get("limits_today"):
         print("  today's limits: " + ", ".join(f"{k} {v}" for k, v in s["limits_today"].items()))
+    if s.get("sites_read") or s.get("held_unconfirmed") or s.get("site_address_used"):
+        print(f"  websites read {s.get('sites_read', 0)};  held back (address not confirmed on their website) "
+              f"{s.get('held_unconfirmed', 0)};  sent to the website's own address {s.get('site_address_used', 0)}")
     for n in s.get("notes") or []:
         print(f"  note: {n}")
     for lead_id, business, to, box, result, subject in sent_log[:200]:
@@ -469,6 +473,30 @@ def cmd_hunt(a) -> int:
     return worst
 
 
+def cmd_confirm(a) -> int:
+    """Read the websites of the clinics next in line, so the e-mail runs know which addresses still work (the robot:
+    nightly). Sends nothing."""
+    from .outreach.engine import Engine
+
+    settings, o, markets = load_all()
+    store = open_store()
+    try:
+        eng = Engine(o, store, [], markets, sheet_id=settings.get("WR_SHEET_ID", ""), live=False)
+        code, r = eng.precheck(a.minutes)
+    finally:
+        store.close()
+    if r.get("note"):
+        print(r["note"])
+        return code
+    res = r.get("results") or {}
+    held = res.get("no_email", 0) + res.get("no_site", 0) + res.get("unreachable", 0)
+    print(f"Websites read now: {r['read']}; clinics still to check: {r['waiting']}.\n"
+          f"All checks so far: confirmed {res.get('confirmed', 0)}, the website shows another address "
+          f"{res.get('site_email', 0)} (that one is used), not confirmed {held} (held back unless the address is on the "
+          "clinic's own web domain).")
+    return code
+
+
 def lead_counts(codes: list[str]) -> list[tuple[str, str, int, int, int]]:
     """(market, city, businesses, with e-mail, searched %) per city searched so far."""
     from leadgen.progress import city_progress
@@ -539,6 +567,14 @@ def status_text(now: float | None = None) -> str:
             wa = store.scalar("SELECT COUNT(*) FROM wa WHERE result=''", (), 0)
             if wa:
                 lines.append(f"  WhatsApp messages waiting for your tap: {wa}   ( cg whatsapp )")
+            from .outreach import confirm
+
+            sc = confirm.counts(store)
+            if sc:
+                held = sc.get("no_email", 0) + sc.get("no_site", 0) + sc.get("unreachable", 0)
+                lines.append(f"  addresses from map data checked on the clinics' websites: {sum(sc.values())} - "
+                             f"confirmed {sc.get('confirmed', 0)}, the website's own address {sc.get('site_email', 0)}, "
+                             f"not confirmed {held} (held back unless on the clinic's own web domain)")
     finally:
         if store is not None:
             store.close()
@@ -1070,6 +1106,8 @@ def build_parser() -> argparse.ArgumentParser:
     le.add_argument("--hunt-minutes", type=float, default=30.0, help="e-mail hunt time per city")
     hu = sub.add_parser("hunt", help="more e-mail hunting in cities searched before")
     hu.add_argument("--minutes", type=float, default=45.0)
+    cf = sub.add_parser("confirm", help="check the next clinics' addresses on their own websites (sends nothing)")
+    cf.add_argument("--minutes", type=float, default=30.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
     dg = sub.add_parser("digest", help="the morning summary of the last 24 hours, e-mailed now (the robot: daily 8:00)")
     dg.add_argument("--print", dest="show", action="store_true", help="only show it, send nothing")
@@ -1129,7 +1167,7 @@ def main(argv=None) -> int:
 
         return robot.main(a.rest)
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
-           "hunt": cmd_hunt, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
+           "hunt": cmd_hunt, "confirm": cmd_confirm, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
            "pdf": cmd_pdf, "clinic": cmd_clinic, "digest": cmd_digest,
            "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]

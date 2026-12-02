@@ -64,6 +64,9 @@ CREATE TABLE IF NOT EXISTS wa (
 );
 CREATE INDEX IF NOT EXISTS wa_lead ON wa(lead_key);
 CREATE TABLE IF NOT EXISTS wa_sent (phone TEXT PRIMARY KEY, day TEXT NOT NULL);
+-- what the clinic's own website says about an address from open data (clinicreach/outreach/confirm.py)
+CREATE TABLE IF NOT EXISTS site_checks (lead_key TEXT PRIMARY KEY, result TEXT NOT NULL, emails TEXT, note TEXT,
+                                        checked_at REAL NOT NULL);
 """
 
 

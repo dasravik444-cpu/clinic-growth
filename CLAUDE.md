@@ -81,6 +81,12 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   earlier in the day than the first e-mail's time (`EARLY_ON_THE_DAY`), and after a provider's "daily limit" a mailbox
   stays at 85% of what the provider allowed for a week, even under the warm-up's first step (`ramp.on_limit`; Gmail
   stopped the new India account at 21-23 three days running).
+- Addresses from open map data are checked on the clinic's own website before the first e-mail (owner, 2 Dec 2026,
+  after 19 of 45 bounced; `clinicreach/outreach/confirm.py`): on the site -> sent; the site shows another address ->
+  that one is used; otherwise held back unless it is on the clinic's own web domain. Each site is read once (kept 30
+  days, table site_checks), at most `confirm_seconds_per_run` per e-mail run, and nightly by the `confirm` job
+  (`cg confirm`, 22:30). On for the India robot, off for the world robot; settings CONFIRM_EMAILS=yes|no decides.
+  `cg status` shows the counts.
 - The wider audience for India (owner, 30 Nov 2026, with ad campaigns): diagnostic centres/labs, psychologists and
   counselling, homeopathy/ayurveda, hearing/speech clinics (keys diagnostics, mind, ayush, speech). India-only
   categories in `scripts/make_markets.py` (INDIA_EXTRA, written into config/in/_base.toml); their own wording groups

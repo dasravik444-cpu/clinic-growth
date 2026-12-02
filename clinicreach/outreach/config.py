@@ -51,6 +51,12 @@ DEFAULTS: dict = {
         # The India robot attaches from the first day (owner, 1 Dec 2026, adding the second India Gmail: "Make sure you
         # attach the PDF to this Gmail account"). ATTACH_AFTER_DAYS in its settings.txt still overrides.
         "attach_after_days_india": 0,
+        # Before a first e-mail to an address from open map data, read the clinic's website: send only to an address
+        # it shows (or one on the clinic's own web domain); hold back the rest (owner, 2 Dec 2026: 19 of 45 bounced).
+        # settings.txt CONFIRM_EMAILS=yes|no decides for either robot; at most this many seconds per e-mail run.
+        "confirm_open_data": False,
+        "confirm_open_data_india": True,
+        "confirm_seconds_per_run": 240,
         "boost_categories": [],
         "exclude_categories": ["hospital"],   # found for the consultant search, never written to
     },
@@ -180,6 +186,7 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
     o = _merge(DEFAULTS, raw)
     if (robot or (S_robot(settings) if settings is not None else "") or "india") == "india":
         o["email"]["attach_after_days"] = int(o["email"].get("attach_after_days_india") or 0)
+        o["email"]["confirm_open_data"] = bool(o["email"].get("confirm_open_data_india"))
     if settings:
         from .. import settings as S
 
@@ -197,6 +204,8 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
                 raise OutreachConfigError("FOLLOW_UP_DAYS in settings.txt: whole days, e.g. 1,2") from None
         if settings.get("ATTACH_PDF"):
             o["email"]["attach_overview"] = S.flag(settings, "ATTACH_PDF", False)
+        if settings.get("CONFIRM_EMAILS"):
+            o["email"]["confirm_open_data"] = S.flag(settings, "CONFIRM_EMAILS", True)
         if str(settings.get("ATTACH_AFTER_DAYS") or "").strip().isdigit():
             o["email"]["attach_after_days"] = int(str(settings["ATTACH_AFTER_DAYS"]).strip())
     apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))

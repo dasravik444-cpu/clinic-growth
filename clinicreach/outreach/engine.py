@@ -28,7 +28,7 @@ from ..mail import body_text, build_message, open_mailbox
 from ..mail.lint import lint
 from ..mail.verify import Verifier
 from ..settings import ROOT
-from . import ramp
+from . import confirm, ramp
 from . import templates as T
 from .classify import snippet, wants_overview
 from .config import DAY_NAMES, minutes
@@ -119,7 +119,7 @@ class Engine:
     def __init__(self, o: dict, store, boxes: list, markets: list, *, client=None, sheet_id: str = "", mailers=None,
                  leads: list[Lead] | None = None, live: bool | None = None, max_emails: int | None = None,
                  now_fn=time.time, sleep_fn=time.sleep, rng=None, verifier=None, test_to=(), bcc: str = "",
-                 only_box: int = 0):
+                 only_box: int = 0, http=None):
         self.o, self.store = o, store
         self.boxes = [b for b in boxes if not only_box or b.index == only_box]
         self.markets = {m.code: m for m in markets}
@@ -132,6 +132,8 @@ class Engine:
         self.now, self.sleep = now_fn, sleep_fn
         self.rng = rng or random.Random()
         self.verifier = verifier or Verifier()
+        self.http = http                           # reads clinics' websites (confirm.py); made on first use
+        self._site_seconds = 0.0                   # website reading done in this run
         self.test_to = [a.strip() for a in test_to if a and "@" in a]
         self.bcc = bcc
         self.notes: list[str] = []
@@ -139,7 +141,8 @@ class Engine:
         self.alerts: list[str] = []                # for the owner's e-mail: pauses, logins that stopped working
         self.code = 0
         self.stats = {"new": 0, "followups": 0, "overviews": 0, "bounces": 0, "positive": 0, "negative": 0, "other": 0,
-                      "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0}
+                      "skipped": 0, "wa_queued": 0, "wa_done": 0, "planned": 0, "not_emailed_by_rule": 0,
+                      "sites_read": 0, "held_unconfirmed": 0, "site_address_used": 0}
         self.status_updates: dict[str, dict[str, str]] = {}     # market -> lead key -> Status
         self.new_replies: list[dict] = []
         self.preview: list[list] = []
@@ -633,8 +636,19 @@ class Engine:
             if not mine:
                 continue
             guessed_ok = e["include_unverified"] and rule != "published_role"
+            candidates = lead.emails + (lead.unverified_emails if guessed_ok else [])
+            if e.get("confirm_open_data") and confirm.needs_check(lead):
+                check = self._site_check(lead)
+                if check is None:
+                    continue            # no time left in this run to read its website: a later run does
+                candidates = confirm.addresses(lead, check)
+                if not candidates:
+                    self.stats["held_unconfirmed"] += 1
+                    continue            # held back: nothing shows the address still works
+                if check.result == "site_email":
+                    self.stats["site_address_used"] += 1
             tried = False
-            for addr in lead.emails + (lead.unverified_emails if guessed_ok else []):
+            for addr in candidates:
                 dom = email_domain(addr)
                 if addr in used_emails or blocked(addr, "@" + dom):
                     continue
@@ -661,6 +675,56 @@ class Engine:
                 if tried and self.live:
                     self._set_status(lead, STATUS_SKIPPED)     # every address it has was refused by the checker
         return out
+
+    def _site_check(self, lead: Lead, budget: float | None = None) -> confirm.SiteCheck | None:
+        """What the clinic's website says about its address from open data: kept from an earlier look, or read now
+        while this run's time for websites lasts (None when it is used up)."""
+        now = self.now()
+        kept = confirm.load(self.store, lead.key, now)
+        if kept is not None:
+            return kept
+        budget = float(self.o["email"].get("confirm_seconds_per_run") or 0) if budget is None else budget
+        if self._site_seconds >= budget:
+            return None
+        if self.http is None:
+            from leadgen.net import Http
+
+            self.http = Http(user_agent=confirm.BOT_UA, robot_name=confirm.BOT_NAME, default_interval=1.0)
+        started = time.monotonic()
+        check = confirm.check_site(self.http, lead)
+        self._site_seconds += time.monotonic() - started
+        self.stats["sites_read"] += 1
+        confirm.save(self.store, lead.key, check, now)
+        return check
+
+    def precheck(self, minutes: float) -> tuple[int, dict]:
+        """Tonight's look at the websites of the clinics next in line (cg confirm), so the day's runs need not wait
+        for them. Sends nothing."""
+        if not self.o["email"].get("confirm_open_data"):
+            return 0, {"note": "checking addresses on the websites is off (CONFIRM_EMAILS=no)", "read": 0}
+        if self.use_sheet:
+            if self.client is None:
+                if not self.sheet_id:
+                    return 1, {"note": "no Google Sheet configured (WR_SHEET_ID in settings.txt)", "read": 0}
+                self.client = SheetsClient(self.sheet_id)
+            try:
+                for market in self.markets.values():
+                    self.leads.extend(read_leads(self.client, market))
+            except SheetsError as exc:
+                return 2, {"note": f"Google Sheet error: {exc}", "read": 0}
+        self._practices_only()
+        used = {r["lead_key"] for r in self.store.q("SELECT DISTINCT lead_key FROM threads")}
+        checked = {r["lead_key"] for r in self.store.q("SELECT lead_key FROM site_checks WHERE checked_at>=?",
+                                                       (self.now() - confirm.RECHECK_DAYS * 86400,))}
+        todo = [ld for ld in sorted(self.leads, key=lambda ld: (0 if ld.opted_in else 1, ld.email_rank, self._score(ld)))
+                if ld.fresh and ld.key not in used and ld.key not in checked and confirm.needs_check(ld)]
+        before = dict(self.stats)
+        for lead in todo:
+            if self._site_check(lead, budget=minutes * 60) is None:
+                break
+        done = {k: self.stats[k] - before[k] for k in ("sites_read",)}
+        return 0, {"read": done["sites_read"], "waiting": max(0, len(todo) - done["sites_read"]),
+                   "results": confirm.counts(self.store)}
 
     def _keep_room_for_follow_ups(self, left: dict, quotas: dict, now: float) -> None:
         """First e-mails take only what today's limit has left after the follow-ups that come due later today (owner,

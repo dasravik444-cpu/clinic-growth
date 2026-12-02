@@ -56,12 +56,14 @@ JOBS = {
     "backup": Job("backup", "backup of the memory", ("07:45",), 10, "ROBOT_BACKUP", 20.0),
     "leads": Job("leads", "lead search", ("18:30",), 170, "ROBOT_LEADS"),
     "hunt": Job("hunt", "e-mail hunt", ("21:15",), 60, "ROBOT_HUNT", 2.0),
+    # The addresses of the clinics next in line, checked on their own websites (owner, 2 Dec 2026: 19 of 45 bounced).
+    "confirm": Job("confirm", "address check", ("22:30",), 50, "ROBOT_CONFIRM", 3.0),
     "emails": Job("emails", "e-mail run", ("hourly:35",), 58, "ROBOT_EMAILS", 0.75),
     "clinics": Job("clinics", "clinics' patient messages", ("hourly:20",), 14, "ROBOT_CLINICS", 0.5),
     # The owner's morning summary of the last 24 hours (owner, 1 Dec 2026), 8:00 India time (ROBOT_DIGEST_TIME).
     "digest": Job("digest", "morning summary", ("08:00",), 5, "ROBOT_DIGEST", 6.0),
 }
-PRIORITY = ["emails", "digest", "clinics", "update", "backup", "leads", "hunt"]
+PRIORITY = ["emails", "digest", "clinics", "update", "backup", "leads", "hunt", "confirm"]
 
 
 def data() -> Path:
@@ -349,6 +351,8 @@ def command(job: Job, settings: dict) -> list[str]:
         return [*run, "leads", "--minutes", minutes, "--hunt-minutes", "30"]
     if job.name == "hunt":
         return [*run, "hunt", "--minutes", "45"]
+    if job.name == "confirm":
+        return [*run, "confirm", "--minutes", "40"]
     if job.name == "clinics":
         return [*run, "clinic", "run", "--all"]
     if job.name == "digest":
@@ -505,7 +509,7 @@ def timetable_text(now: float | None = None) -> str:
     lines = [f"Robot: {'RUNNING' if alive else 'not running'}"
              + (f" - working on: {JOBS[st['current']].title}" if alive and st.get("current") in JOBS else ""),
              f"Times are {settings.get('ROBOT_TZ') or 'Asia/Kolkata'} time.", ""]
-    for name in ("emails", "clinics", "leads", "hunt", "update", "backup"):
+    for name in ("emails", "clinics", "leads", "hunt", "confirm", "update", "backup"):
         job = JOBS[name]
         rec = (st.get("jobs") or {}).get(name, {})
         on = switched_on(job, settings)
