@@ -509,7 +509,7 @@ def timetable_text(now: float | None = None) -> str:
     lines = [f"Robot: {'RUNNING' if alive else 'not running'}"
              + (f" - working on: {JOBS[st['current']].title}" if alive and st.get("current") in JOBS else ""),
              f"Times are {settings.get('ROBOT_TZ') or 'Asia/Kolkata'} time.", ""]
-    for name in ("emails", "clinics", "leads", "hunt", "confirm", "update", "backup"):
+    for name in ("emails", "digest", "clinics", "leads", "hunt", "confirm", "update", "backup"):
         job = JOBS[name]
         rec = (st.get("jobs") or {}).get(name, {})
         on = switched_on(job, settings)
