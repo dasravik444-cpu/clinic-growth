@@ -2,6 +2,7 @@
 # The  cg  command in Termux (made by android/setup.sh). Type  cg  alone for this list.
 #
 #   cg on / cg off        start the robot (it then works by itself, every day) / stop it
+#   cg restart            stop it and start it again in one step (after an update; it is never left off)
 #   cg status             is it running, the mailboxes' warm-up, leads, e-mails, replies
 #   cg log [LINES]        the end of today's log
 #   cg settings           open your settings (settings.txt)
@@ -168,6 +169,7 @@ switch_line() {
 case "${1:-help}" in
   on|start)    autostart; start ;;
   off|stop)    stop ;;
+  restart)     stop; autostart; start ;;
   status)      switch_line; inside robot status ;;
   log|logs)    shift; inside robot log "$@" ;;
   run)         shift; inside robot run "$@" ;;
@@ -178,11 +180,11 @@ case "${1:-help}" in
   update)      set -o pipefail
                curl -fsSL --retry 5 "https://raw.githubusercontent.com/dasravik444-cpu/clinic-growth/main/android/setup.sh" | bash -s update "$ROBOT" ||
                  { echo "The update stopped - check the internet and type  $CMD update  again."; exit 1; }
-               echo "If the robot is on, it takes the new version at its next job (or now:  $CMD off  then  $CMD on )." ;;
+               echo "If the robot is on, it takes the new version at its next job (or now:  $CMD restart )." ;;
   leads|emails|hunt|research)
                termux-wake-lock 2>/dev/null; inside "$@" ;;
   help|-h|--help|"")
                if [ "$ROBOT" = intl ]; then echo "The world robot (every country except India). Same commands as cg:"; fi
-               sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//' | sed "s/\bcg /$CMD /g" ;;
+               sed -n '2,23p' "$SELF" | sed 's/^# \{0,1\}//' | sed "s/\bcg /$CMD /g" ;;
   *)           inside "$@" ;;
 esac
