@@ -667,3 +667,24 @@ def test_a_new_mailbox_offers_the_pdf_until_it_has_sent_on_enough_days(tmp_path,
     assert C.load(settings={"ROBOT": "intl"})["email"]["attach_after_days"] == 7
     assert C.load(settings={"ROBOT": "india", "ATTACH_AFTER_DAYS": "7"})["email"]["attach_after_days"] == 7
     assert C.load(settings={"ROBOT": "intl", "ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0
+
+
+def test_late_bounces_of_older_e_mails_do_not_count_in_a_fresh_start(tmp_path):
+    """5 Dec 2026: after a bounce pause, bounces of e-mails sent BEFORE it arrived and paused the mailbox again at
+    once ("bounces 5 of 3" in cg status). A bounce counts against the time its e-mail was sent."""
+    store = Store(str(tmp_path / "o.sqlite"))
+    addr, t0 = "sender1@gmail.com", 1_800_000_000.0
+    for i in range(5):                                  # five e-mails, then the fresh start
+        email = f"old{i}@clinic{i}.example"
+        store.conn.execute("INSERT INTO threads(email,lead_key,mailbox,stage,step,first_sent,last_sent,updated_at) "
+                           "VALUES(?,?,?,?,?,?,?,?)", (email, f"k{i}", addr, "active", 1, t0, t0, t0))
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                           (email, f"k{i}", addr, 1, t0, "2026-12-04", "sent"))
+    store.set_box(addr, bounce_from=t0 + 3600)
+    store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                       ("new@fresh.example", "kn", addr, 1, t0 + 7200, "2026-12-05", "sent"))
+    for i in range(5):                                  # their bounces arrive after the fresh start
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                           (f"old{i}@clinic{i}.example", f"k{i}", addr, 1, t0 + 9000, "2026-12-05", "bounced"))
+    assert ramp.bounce_window(store, addr, t0 + 10000) == (1, 0)
+    assert store.bounced_since(addr, t0 - 60) == 5      # within the week they still count

@@ -177,5 +177,9 @@ class Store:
                            (mailbox.lower(), since), 0)
 
     def bounced_since(self, mailbox: str, since: float) -> int:
-        return self.scalar("SELECT COUNT(*) FROM sends WHERE mailbox=? AND sent_at>=? AND status IN ('invalid','bounced')",
+        """Bounces of e-mails SENT since then. A bounce is counted against the time its e-mail went out, not the time
+        the bounce arrived (5 Dec 2026: late bounces of e-mails sent before a pause paused the mailbox again at once,
+        and  cg status  showed "bounces 5 of 3")."""
+        return self.scalar("SELECT COUNT(*) FROM sends s LEFT JOIN threads t ON t.email=s.email WHERE s.mailbox=? AND "
+                           "s.status IN ('invalid','bounced') AND COALESCE(t.last_sent, s.sent_at)>=?",
                            (mailbox.lower(), since), 0)
