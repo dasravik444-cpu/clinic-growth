@@ -13,7 +13,7 @@
  * Set up once: in the Google Sheet, Extensions > Apps Script, paste this whole file over what is there, put your
  * e-mail address into ALERT_TO, Save, then choose the function "setup" at the top and press Run (allow access).
  */
-var ALERT_TO = 'your.address@gmail.com';   // where the warnings go
+var ALERT_TO = 'das.ravik444@gmail.com';   // where the warnings go
 var SILENT_MINUTES = 45;
 
 function setup() {
