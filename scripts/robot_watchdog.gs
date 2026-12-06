@@ -8,13 +8,15 @@
  *
  * It also e-mails you each robot's morning summary (8:00 India time), which the robots write into the "Daily Summary"
  * tab: sent from Google's own mail service, so it reaches your inbox (6 Dec 2026: the summaries sent from the robots'
- * own cold-outreach Gmails went to spam).
+ * own cold-outreach Gmails went to spam). If a robot wrote no summary by 8:45, you get a mail saying so instead.
  *
  * Set up once: in the Google Sheet, Extensions > Apps Script, paste this whole file over what is there, put your
  * e-mail address into ALERT_TO, Save, then choose the function "setup" at the top and press Run (allow access).
  */
 var ALERT_TO = 'your.address@gmail.com';   // where the warnings go
 var SILENT_MINUTES = 45;
+// Left as the placeholder, the mails go to the Google account that runs setup (the one you are signed in with).
+if (ALERT_TO.indexOf('your.address') === 0) ALERT_TO = Session.getEffectiveUser().getEmail();
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -43,8 +45,45 @@ function mailSummaries() {
   }
 }
 
+// After 8:45 India time: a robot that wrote no summary today (it was off, the tablet was off, no internet) still
+// gets a mail, so a morning without a summary never passes silently (owner, 6 Dec 2026).
+function mailMissingSummaries() {
+  var now = new Date();
+  var hm = Utilities.formatDate(now, 'Asia/Kolkata', 'HH:mm');
+  if (hm < '08:45') return;
+  var today = Utilities.formatDate(now, 'Asia/Kolkata', 'yyyy-MM-dd');
+  var health = SpreadsheetApp.getActive().getSheetByName('Robot Health');
+  if (!health) return;
+  var summary = SpreadsheetApp.getActive().getSheetByName('Daily Summary');
+  var written = {};
+  if (summary) {
+    summary.getDataRange().getValues().forEach(function (r) {
+      var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[0] || '').trim();
+      written[d + '|' + String(r[1] || '').trim()] = true;
+    });
+  }
+  var props = PropertiesService.getScriptProperties();
+  var rows = health.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var name = String(rows[i][0] || '').trim();
+    if (!name || written[today + '|' + name]) continue;
+    var key = 'nosummary:' + name + ':' + today;
+    if (props.getProperty(key)) continue;
+    var cmd = name.indexOf('cgw') >= 0 ? 'cgw' : 'cg';
+    var note = String(rows[i][7] || '');
+    MailApp.sendEmail(ALERT_TO, 'Clinic Growth ' + name + ': no morning summary today',
+      'The ' + name + ' robot has not written its 8:00 summary today.\n\n' +
+      'Its last sign of life: ' + rows[i][3] + ' India time' + (note ? ' (' + note + ')' : '') + '.\n' +
+      'Last e-mail run: ' + (rows[i][5] || '-') + '\nLast lead search: ' + (rows[i][6] || '-') + '\n\n' +
+      'Most likely the robot is off, or the tablet or Termux was off at 8:00. On the tablet, open Termux and type:\n  ' +
+      cmd + ' on\nthen\n  ' + cmd + ' status\n\nOnce it runs, it writes the summary by itself and you get it from here.');
+    props.setProperty(key, '1');
+  }
+}
+
 function checkRobots() {
   try { mailSummaries(); } catch (e) { Logger.log('summaries: ' + e); }
+  try { mailMissingSummaries(); } catch (e) { Logger.log('missing summaries: ' + e); }
   var sheet = SpreadsheetApp.getActive().getSheetByName('Robot Health');
   if (!sheet) return;
   var rows = sheet.getDataRange().getValues();
