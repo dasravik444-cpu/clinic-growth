@@ -102,7 +102,7 @@ supervise() {
     if [ "$code" = 10 ]; then fails=0; sleep 2; continue; fi         # updated itself: start the new version now
     if [ $(( $(date +%s) - started )) -lt 120 ]; then fails=$((fails + 1)); else fails=0; fi
     if [ "$fails" -ge 5 ]; then
-      echo "$(stamp) it keeps stopping - next try in 10 minutes (cg log shows why)" >> "$LOGF"
+      echo "$(stamp) it keeps stopping - next try in 10 minutes ($CMD log shows why)" >> "$LOGF"
       notify "Clinic Growth ($CMD): robot keeps stopping" "No e-mails go out. Open Termux and type:  $CMD log"
       sleep 600
     else
@@ -122,7 +122,7 @@ start() {
     nohup bash "$SELF" supervise > /dev/null 2>&1 < /dev/null &
   fi
   for _ in $(seq 1 15); do running && break; sleep 1; done
-  if running; then echo "The robot is on. It works by itself from now on (cg status shows what it does)."
+  if running; then echo "The robot is on. It works by itself from now on ($CMD status shows what it does)."
   else echo "Could not start the robot - see $LOGF"; return 1; fi
 }
 
