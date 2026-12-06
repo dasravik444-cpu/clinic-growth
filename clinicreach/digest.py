@@ -38,14 +38,27 @@ def numbers(store, since: float, until: float) -> dict:
             "delivered": max(0, sent - bounced), "replies": sum(kinds.values()), **kinds, "per_box": per_box}
 
 
-def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
+def yesterday(now: float) -> tuple[float, float, str]:
+    """Midnight to midnight of the day before, India time (the owner, 6 Dec 2026: "the review for the previous day")."""
+    from leadgen.util import get_tz
+
+    zone = get_tz("Asia/Kolkata")
+    today = datetime.fromtimestamp(now, zone).replace(hour=0, minute=0, second=0, microsecond=0)
+    until = today.timestamp()
+    return until - DAY, until, datetime.fromtimestamp(until - DAY, zone).strftime("%a %d %b %Y")
+
+
+def build(store, settings: dict, now: float | None = None, *, previous_day: bool = False) -> tuple[str, str]:
     from leadgen.util import get_tz
 
     now = time.time() if now is None else now
     zone = get_tz(str(settings.get("ROBOT_TZ") or "Asia/Kolkata"))
     intl = S.robot(settings) == "intl"
     who = "World robot (cgw)" if intl else "India robot (cg)"
-    n = numbers(store, now - DAY, now)
+    since, until = now - DAY, now
+    if previous_day:
+        since, until, which = yesterday(now)
+    n = numbers(store, since, until)
     all_time = numbers(store, 0, now)
     written = store.q("SELECT COUNT(*) AS n FROM threads")[0]["n"]
     waiting = store.q("SELECT COUNT(*) AS n FROM threads WHERE stage='active' AND next_due IS NOT NULL")[0]["n"]
@@ -54,7 +67,9 @@ def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
         return f" ({100 * a / b:.0f}%)" if b else ""
 
     day = datetime.fromtimestamp(now, zone).strftime("%a %d %b %Y")
-    lines = [f"{who} - the last 24 hours (to {datetime.fromtimestamp(now, zone):%H:%M} India time, {day})", "",
+    head = f"{who} - yesterday, {which} (midnight to midnight, India time)" if previous_day else \
+        f"{who} - the last 24 hours (to {datetime.fromtimestamp(now, zone):%H:%M} India time, {day})"
+    lines = [head, "",
              f"E-mails sent:         {n['sent']}   (first e-mails {n['first']}, follow-ups {n['followups']})",
              f"Delivered:            {n['delivered']}{pct(n['delivered'], n['sent'])}   (sent and not bounced back)",
              f"Bounced:              {n['bounced'] + n['refused']}",
@@ -64,7 +79,7 @@ def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
              f"  not interested:     {n['negative']}", ""]
     boxes = S.mailboxes(settings)
     if boxes:
-        lines.append("Per mailbox (sent in 24 hours, state now):")
+        lines.append(f"Per mailbox (sent {'yesterday' if previous_day else 'in 24 hours'}, state now):")
         for b in boxes:
             state = store.box(b.key)
             paused = float(state.get("paused_until") or 0) > now
@@ -81,7 +96,7 @@ def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
         lines.append("Answer the clinics that replied today, from the mailbox they wrote to (the Replies tab in the "
                      "Google Sheet lists them).")
     elif n["sent"] == 0:
-        lines.append(f"Nothing was sent in 24 hours. If that is unexpected, on the tablet type:  "
+        lines.append(f"Nothing was sent {'yesterday' if previous_day else 'in 24 hours'}. If that is unexpected, on the tablet type:  "
                      f"{'cgw' if intl else 'cg'} status")
     lines += ["", "Inbox or spam cannot be counted (that would need a tracking pixel, which itself sends e-mails "
               "to spam). Delivered = accepted by the clinic's mail server and not bounced."]
@@ -100,11 +115,15 @@ def recipient(settings: dict) -> str:
 # "Daily Summary" tab, and the script in the Sheet (scripts/robot_watchdog.gs, mailSummaries) e-mails each new row to
 # the owner through Google's own mail service, which his inbox trusts.
 TAB = "Daily Summary"
-HEADERS = ["Date (India)", "Robot", "Subject", "Summary", "Written at (UTC)", "Mailed"]
+HEADERS = ["Date (India)", "Robot", "Subject", "Summary", "Written at (UTC)", "Mailed", "Send at (India)"]
+SEND_AT = "08:00"        # the script in the Sheet mails the row at this time (India), to the minute
+PREPARE_FROM = "07:20"   # the robot writes the row from this time on, in the background (robot.health_beat)
 
 
-def to_sheet(settings: dict, subject: str, body: str, *, client=None, now: float | None = None) -> bool:
-    """One row per robot per day in the Daily Summary tab (a second summary on the same day replaces the first)."""
+def to_sheet(settings: dict, subject: str, body: str, *, client=None, now: float | None = None,
+             send_at: str = "", only_new: bool = False) -> bool:
+    """One row per robot per day in the Daily Summary tab (a second summary on the same day replaces the first, unless
+    the first was mailed already: then nothing changes, so the owner never gets the same day twice)."""
     import time
     from datetime import datetime, timezone
 
@@ -123,16 +142,47 @@ def to_sheet(settings: dict, subject: str, body: str, *, client=None, now: float
         client = SheetsClient(sheet_id)
     day = datetime.fromtimestamp(now, get_tz("Asia/Kolkata")).strftime("%Y-%m-%d")
     values = [day, robot_label(settings), subject, body,
-              datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), ""]
+              datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), "", send_at]
     if TAB not in client.tabs():
         client.batch_update([{"addSheet": {"properties": {"title": TAB, "gridProperties": {
             "rowCount": 400, "columnCount": len(HEADERS), "frozenRowCount": 1}}}}])
     ref = f"'{TAB}'"
-    rows = client.get_values(f"{ref}!A1:B400")
-    if not rows or not rows[0] or str(rows[0][0]).strip() != HEADERS[0]:
+    rows = client.get_values(f"{ref}!A1:G400")
+    if not rows or not rows[0] or [str(x).strip() for x in rows[0]] != HEADERS:
         client.update_values(f"{ref}!A1", [HEADERS])
-        rows = [HEADERS[:2]] + rows[1:]
+        rows = [HEADERS] + rows[1:]
     keys = [(str(r[0]).strip(), str(r[1]).strip()) if len(r) > 1 else ("", "") for r in rows]
-    n = keys.index((day, values[1])) + 1 if (day, values[1]) in keys else max(len(rows) + 1, 2)
+    if (day, values[1]) in keys:
+        n = keys.index((day, values[1])) + 1
+        old = rows[n - 1]
+        if only_new or (len(old) > 5 and str(old[5]).strip()):
+            return True                  # already mailed to the owner today
+    else:
+        n = max(len(rows) + 1, 2)
     client.update_values(f"{ref}!A{n}", [values])
     return True
+
+
+def prepare(settings: dict, now: float | None = None, *, store=None, client=None) -> str:
+    """From 07:20 India time: yesterday's summary into the Sheet, marked to go out at 08:00, so a long job on the tablet
+    (a lead search, an e-mail run) cannot make it late (owner, 6 Dec 2026: "at 8 a.m. dot"). Returns the India date it
+    was written for, or "" when it is not time yet or nothing could be written."""
+    from leadgen.util import get_tz
+
+    now = time.time() if now is None else now
+    local = datetime.fromtimestamp(now, get_tz("Asia/Kolkata"))
+    if local.strftime("%H:%M") < PREPARE_FROM or not str(settings.get("WR_SHEET_ID") or "").strip():
+        return ""
+    own = store is None
+    if own:
+        from .outreach.store import Store
+
+        store = Store(str(S.data_dir() / "outreach.sqlite"))
+    try:
+        subject, body = build(store, settings, now, previous_day=True)
+    finally:
+        if own:
+            store.close()
+    send_at = SEND_AT if local.strftime("%H:%M") < SEND_AT else ""
+    return local.strftime("%Y-%m-%d") if to_sheet(settings, subject, body, client=client, now=now,
+                                                  send_at=send_at) else ""

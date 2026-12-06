@@ -201,10 +201,22 @@ def health_beat(st: dict, *, note: str = "", wait: bool = False) -> None:
     snapshot = {**st, "jobs": dict(st.get("jobs") or {})}
 
     def work():
+        settings = S.load()
         try:
-            health.report(snapshot, S.load(), now=now, log=log, note=note)
+            health.report(snapshot, settings, now=now, log=log, note=note)
         except Exception as exc:  # noqa: BLE001
             log(f"health: {type(exc).__name__}")
+        # yesterday's summary into the Sheet from 07:20, for the Sheet's script to mail at 8:00 sharp
+        today = datetime.fromtimestamp(now, tz_of({"ROBOT_TZ": "Asia/Kolkata"})).strftime("%Y-%m-%d")
+        if not note and st.get("digest_day") != today and S.flag(settings, "ROBOT_DIGEST", True):
+            try:
+                from . import digest
+
+                if digest.prepare(settings, now) == today:
+                    st["digest_day"] = today
+                    log("morning summary written into the Sheet (the Sheet's script mails it at 8:00)")
+            except Exception as exc:  # noqa: BLE001
+                log(f"morning summary not written into the Sheet: {type(exc).__name__}: {str(exc)[:120]}")
 
     _health_thread = threading.Thread(target=work, daemon=True)
     _health_thread.start()
@@ -356,7 +368,7 @@ def command(job: Job, settings: dict) -> list[str]:
     if job.name == "clinics":
         return [*run, "clinic", "run", "--all"]
     if job.name == "digest":
-        return [*run, "digest"]
+        return [*run, "digest", "--robot"]
     return [*run, "emails"]
 
 

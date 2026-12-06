@@ -6,7 +6,7 @@
  * internet is down, or the robot crashed), and once more when it is back. A robot switched off by hand
  * (cg off / cgw off) is not reported.
  *
- * It also e-mails you each robot's morning summary (8:00 India time), which the robots write into the "Daily Summary"
+ * It also e-mails you each robot's summary of the day before at 8:00 India time, to the minute, which the robots write into the "Daily Summary"
  * tab: sent from Google's own mail service, so it reaches your inbox (6 Dec 2026: the summaries sent from the robots'
  * own cold-outreach Gmails went to spam). If a robot wrote no summary by 8:45, you get a mail saying so instead.
  *
@@ -20,17 +20,35 @@ if (ALERT_TO.indexOf('your.address') === 0) ALERT_TO = Session.getEffectiveUser(
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'checkRobots') ScriptApp.deleteTrigger(t);
+    var f = t.getHandlerFunction();
+    if (f === 'checkRobots' || f === 'summariesOnTime') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('checkRobots').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('summariesOnTime').timeBased().everyMinutes(1).create();
   checkRobots();
   MailApp.sendEmail(ALERT_TO, 'Clinic Growth watchdog is on',
     'From now on you get an e-mail when a robot has been silent for ' + SILENT_MINUTES + ' minutes, and one when it is back.\n\n' +
-    'You also get each robot\'s morning summary from here, a few minutes after 8:00 India time.');
+    'You also get each robot\'s summary of the day before from here, at 8:00 India time.');
+}
+
+function indiaNow() {
+  var now = new Date();
+  return { day: Utilities.formatDate(now, 'Asia/Kolkata', 'yyyy-MM-dd'), hm: Utilities.formatDate(now, 'Asia/Kolkata', 'HH:mm') };
+}
+
+// Every minute, but it only looks at the Sheet from 7:59 to 8:30 India time: the robots write their summary from 7:20
+// on, marked "Send at 08:00", and it goes out in the minute 8:00 comes (owner, 6 Dec 2026: "at 8 a.m. dot").
+function summariesOnTime() {
+  var t = indiaNow();
+  if (t.hm < '07:59' || t.hm > '08:30') return;
+  mailSummaries();
 }
 
 // Every summary row not mailed yet (from the last 3 days) goes to ALERT_TO, then gets the time it was mailed.
+// A row with a "Send at" time (column G) waits for that time, India time, on its own day.
 function mailSummaries() {
+  var t = indiaNow();
+  var zone = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   var sheet = SpreadsheetApp.getActive().getSheetByName('Daily Summary');
   if (!sheet) return;
   var rows = sheet.getDataRange().getValues();
@@ -40,6 +58,9 @@ function mailSummaries() {
     if (!subject || mailed) continue;
     var written = new Date(String(rows[i][4] || '').replace(' ', 'T') + 'Z');
     if (!(written >= oldest)) continue;
+    var sendAt = rows[i][6] instanceof Date ? Utilities.formatDate(rows[i][6], zone, 'HH:mm') : String(rows[i][6] || '').trim();
+    var day = rows[i][0] instanceof Date ? Utilities.formatDate(rows[i][0], zone, 'yyyy-MM-dd') : String(rows[i][0] || '').trim();
+    if (sendAt && day === t.day && t.hm < sendAt) continue;
     MailApp.sendEmail(ALERT_TO, subject, body);
     sheet.getRange(i + 1, 6).setValue(new Date().toISOString());
   }
@@ -58,7 +79,7 @@ function mailMissingSummaries() {
   var written = {};
   if (summary) {
     summary.getDataRange().getValues().forEach(function (r) {
-      var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[0] || '').trim();
+      var d = r[0] instanceof Date ? Utilities.formatDate(r[0], SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd') : String(r[0] || '').trim();
       written[d + '|' + String(r[1] || '').trim()] = true;
     });
   }

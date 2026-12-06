@@ -648,7 +648,7 @@ def cmd_digest(a) -> int:
     settings = S.load()
     store = open_store()
     try:
-        subject, body = digest.build(store, settings)
+        subject, body = digest.build(store, settings, previous_day=True)
     finally:
         store.close()
     if a.show:
@@ -657,7 +657,8 @@ def cmd_digest(a) -> int:
     # the Sheet first: the script in the Sheet e-mails it to you from Google's own mail service, which your inbox
     # trusts (6 Dec 2026: mail from the robot's cold-outreach Gmails went to the owner's spam)
     try:
-        in_sheet = digest.to_sheet(settings, subject, body)
+        # the robot's own 8:00 run leaves a row written since 7:20 alone (the Sheet's script is mailing it)
+        in_sheet = digest.to_sheet(settings, subject, body, only_new=bool(getattr(a, "robot", False)))
     except Exception as exc:  # noqa: BLE001
         in_sheet = False
         print(f"The summary could not be written into the Sheet: {type(exc).__name__}: {str(exc)[:160]}")
@@ -665,6 +666,8 @@ def cmd_digest(a) -> int:
         print(f"Summary written into the Sheet's \"{digest.TAB}\" tab: {subject}\n"
               "  (the script in the Sheet e-mails it to you within 15 minutes, once it is set up: docs/WATCHDOG.md)")
     to = digest.recipient(settings)
+    if in_sheet and getattr(a, "robot", False):
+        return 0    # the robot's 8:00 run: the Sheet's script mails it (to the minute), no second copy from the robot
     mailed = bool(to) and send_alert({**settings, "NOTIFY_EMAIL": to}, subject, body)
     if mailed:
         print(f"Also sent from the robot's own mailbox to {to} (this copy may land in Spam).")
@@ -1130,8 +1133,9 @@ def build_parser() -> argparse.ArgumentParser:
     cf = sub.add_parser("confirm", help="check the next clinics' addresses on their own websites (sends nothing)")
     cf.add_argument("--minutes", type=float, default=30.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
-    dg = sub.add_parser("digest", help="the morning summary of the last 24 hours, e-mailed now (the robot: daily 8:00)")
+    dg = sub.add_parser("digest", help="yesterday's summary, e-mailed now (the robot: daily 8:00)")
     dg.add_argument("--print", dest="show", action="store_true", help="only show it, send nothing")
+    dg.add_argument("--robot", action="store_true", help=argparse.SUPPRESS)
     rp = sub.add_parser("report", help="e-mails per day, bounces, replies")
     rp.add_argument("--days", type=int, default=14)
     rp.add_argument("--limit", type=int, default=30, help="how many replies of each kind to list")

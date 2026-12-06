@@ -40,9 +40,11 @@ The phone notifications from the tablet (Termux:API) are optional: skip them if 
 
 ## The watchdog in the Sheet (once, 5 minutes) - also brings your morning summaries
 
-Since 6 Dec 2026 this script also e-mails you each robot's 8:00 summary. The robots write it into the Sheet's
-**Daily Summary** tab; the script mails every new row to you through Google's own mail service, so it reaches your
-inbox (the copy sent from the robots' outreach Gmails often lands in Spam). Set it up even if you use healthchecks.io.
+Since 6 Dec 2026 this script also e-mails you each robot's summary of the day before, at 8:00 India time to the
+minute. From 7:20 the robots write it into the Sheet's **Daily Summary** tab, marked "Send at 08:00"; the script
+checks every minute from 7:59 and mails it through Google's own mail service, so it reaches your inbox (the copy sent
+from the robots' outreach Gmails often lands in Spam). If a robot wrote nothing by 8:45 (it was off), you get a mail
+saying so. To find the Sheet: `cgw sheet` (or `cg sheet`) prints its ID and link. Set it up even if you use healthchecks.io.
 If you set it up before, paste the new version over the old one and run **setup** again.
 
 On Android this needs the browser, not the Sheets app.

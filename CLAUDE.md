@@ -100,6 +100,10 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   delivered (sent minus bounced; inbox vs spam cannot be known), replies, interested, per mailbox. It is also written into
   the Sheet's "Daily Summary" tab (`digest.to_sheet`), and `scripts/robot_watchdog.gs` (mailSummaries, every 15 min)
   mails new rows through Google's MailApp (owner, 6 Dec 2026: the copies from the outreach Gmails went to spam).
+  Owner, 6 Dec 2026: "at 8 a.m. dot", the previous day: the robot's background beat writes yesterday (midnight to
+  midnight, India) from 07:20 with Send at 08:00 (`digest.prepare`); the script's `summariesOnTime` (every minute,
+  07:59-08:30) mails it; a robot with no row by 8:45 gets a "no morning summary" mail. The robot's 8:00 job sends no
+  second copy from its Gmail when the Sheet has it.
 - The repository must stay public: the tablet installs from it (`android/setup.sh`).
 - The repository is public. Never commit lead data, rosters, patient data, keys, or the owner's
   phone, address or e-mail.

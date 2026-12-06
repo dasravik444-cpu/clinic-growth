@@ -321,7 +321,7 @@ def test_the_morning_summary_counts_the_last_24_hours(tmp_path):
     assert "Delivered:            2 (67%)" in body and "sender2@gmail.com: 3 sent" in body
     assert digest.recipient({"NOTIFY_EMAIL": "me@x.com"}) == "me@x.com"
     assert digest.recipient({"NOTIFY_EMAIL": "me@x.com", "DIGEST_EMAIL": "boss@x.com"}) == "boss@x.com"
-    assert robot.command(robot.JOBS["digest"], {})[-1] == "digest" and robot.JOBS["digest"].times == ("08:00",)
+    assert robot.command(robot.JOBS["digest"], {})[-2:] == ["digest", "--robot"] and robot.JOBS["digest"].times == ("08:00",)
 
 
 def test_the_alarm_says_in_plain_words_that_gmail_stopped_the_mailbox(tmp_path, monkeypatch):
@@ -357,3 +357,39 @@ def test_the_morning_summary_goes_into_the_sheet_one_row_per_robot_per_day_and_t
                                                       ("2026-12-07", "India (cg)", "India daily: 2 sent")]
     text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
     assert "function mailSummaries" in text and "'Daily Summary'" in text and "mailSummaries();" in text
+
+
+def test_yesterdays_summary_is_in_the_sheet_before_8_and_the_script_mails_it_at_8_sharp(tmp_path):
+    """Owner, 6 Dec 2026: "the report should reach at 8 a.m. dot", the review of the previous day."""
+    from helpers import FakeSheetsSession
+    from leadgen.sheets import SheetsClient
+
+    from clinicreach import digest
+    from clinicreach.outreach.store import Store
+
+    store = Store(str(tmp_path / "o.sqlite"))
+    for email, at in (("a@x.com", ts("2026-12-05 10:00")), ("b@x.com", ts("2026-12-05 23:30")),
+                      ("c@x.com", ts("2026-12-06 07:00")), ("d@x.com", ts("2026-12-04 22:00"))):
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status) VALUES(?,?,?,?,?,?,?)",
+                           (email, "k-" + email, "s@gmail.com", 1, at, "", "sent"))
+    store.conn.commit()
+    world = {"ROBOT": "intl", "WR_SHEET_ID": "x"}
+    subject, body = digest.build(store, world, ts("2026-12-06 07:30"), previous_day=True)
+    assert subject.startswith("Clinic Growth World daily: 2 sent") and "yesterday, Sat 05 Dec 2026" in body
+
+    session = FakeSheetsSession()
+    client = SheetsClient("sheet-id", session=session)
+    assert digest.prepare(world, ts("2026-12-06 07:00"), store=store, client=client) == ""        # too early
+    assert digest.prepare(world, ts("2026-12-06 07:30"), store=store, client=client) == "2026-12-06"
+    rows = session.tabs["Daily Summary"]["rows"]
+    assert rows[0] == digest.HEADERS and rows[1][6] == "08:00" and rows[1][2] == subject
+    # the robot's own 8:00 run leaves that row alone; a mailed row is never written again
+    assert digest.to_sheet(world, "other", "b", client=client, now=ts("2026-12-06 08:00"), only_new=True)
+    assert session.tabs["Daily Summary"]["rows"][1][2] == subject
+    session.tabs["Daily Summary"]["rows"][1][5] = "2026-12-06T02:30:00Z"
+    assert digest.to_sheet(world, "again", "b", client=client, now=ts("2026-12-06 09:00"))
+    assert session.tabs["Daily Summary"]["rows"][1][2] == subject
+
+    text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
+    assert "newTrigger('summariesOnTime').timeBased().everyMinutes(1)" in text
+    assert "t.hm < sendAt" in text and "function mailMissingSummaries" in text
