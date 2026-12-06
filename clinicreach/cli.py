@@ -10,6 +10,7 @@
     leads                 find businesses in the next city, then hunt for missing e-mail addresses
     hunt                  more e-mail hunting in cities searched before
     confirm               check the next clinics' e-mail addresses on their own websites (the robot: nightly)
+    sheet                 the Google Sheet's ID and link
     status                mailboxes (warm-up, pauses), leads per city, e-mails and replies
     report                e-mails per day, bounces, replies, and who is waiting for your answer
     resume                end a sending pause now
@@ -471,6 +472,16 @@ def cmd_hunt(a) -> int:
         worst = max(worst, leadgen("email-hunt", "--config", f"config/{code}/{city}.toml", "--db", str(city_db(code, city)),
                                    "--limit", "1500", "--budget-minutes", f"{minutes:.0f}"))
     return worst
+
+
+def cmd_sheet(_a) -> int:
+    """The Google Sheet's ID and link (for opening it in Chrome, e.g. to set up the script in docs/WATCHDOG.md)."""
+    sid = str(S.load().get("WR_SHEET_ID") or "").strip()
+    if not sid:
+        print("No Google Sheet in the settings yet (WR_SHEET_ID). Put it in with:  cg settings")
+        return 1
+    print(f"Sheet ID: {sid}\nOpen it in Chrome: https://docs.google.com/spreadsheets/d/{sid}/edit")
+    return 0
 
 
 def cmd_confirm(a) -> int:
@@ -1115,6 +1126,7 @@ def build_parser() -> argparse.ArgumentParser:
     le.add_argument("--hunt-minutes", type=float, default=30.0, help="e-mail hunt time per city")
     hu = sub.add_parser("hunt", help="more e-mail hunting in cities searched before")
     hu.add_argument("--minutes", type=float, default=45.0)
+    sub.add_parser("sheet", help="the Google Sheet's ID and link")
     cf = sub.add_parser("confirm", help="check the next clinics' addresses on their own websites (sends nothing)")
     cf.add_argument("--minutes", type=float, default=30.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
@@ -1176,7 +1188,7 @@ def main(argv=None) -> int:
 
         return robot.main(a.rest)
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
-           "hunt": cmd_hunt, "confirm": cmd_confirm, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
+           "hunt": cmd_hunt, "confirm": cmd_confirm, "sheet": cmd_sheet, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
            "pdf": cmd_pdf, "clinic": cmd_clinic, "digest": cmd_digest,
            "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]
