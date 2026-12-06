@@ -643,15 +643,24 @@ def cmd_digest(a) -> int:
     if a.show:
         print(subject + "\n\n" + body)
         return 0
+    # the Sheet first: the script in the Sheet e-mails it to you from Google's own mail service, which your inbox
+    # trusts (6 Dec 2026: mail from the robot's cold-outreach Gmails went to the owner's spam)
+    try:
+        in_sheet = digest.to_sheet(settings, subject, body)
+    except Exception as exc:  # noqa: BLE001
+        in_sheet = False
+        print(f"The summary could not be written into the Sheet: {type(exc).__name__}: {str(exc)[:160]}")
+    if in_sheet:
+        print(f"Summary written into the Sheet's \"{digest.TAB}\" tab: {subject}\n"
+              "  (the script in the Sheet e-mails it to you within 15 minutes, once it is set up: docs/WATCHDOG.md)")
     to = digest.recipient(settings)
-    if not to:
-        print("No address for the summary: cg set NOTIFY_EMAIL you@gmail.com")
-        return 2
-    if send_alert({**settings, "NOTIFY_EMAIL": to}, subject, body):
-        print(f"Summary sent to {to}: {subject}")
-        return 0
-    print("The summary could not be sent (no working mailbox or no internet).")
-    return 2
+    mailed = bool(to) and send_alert({**settings, "NOTIFY_EMAIL": to}, subject, body)
+    if mailed:
+        print(f"Also sent from the robot's own mailbox to {to} (this copy may land in Spam).")
+    elif not in_sheet:
+        print("The summary could not be sent (no Sheet, no working mailbox or no internet)."
+              if to else "No address for the summary: cg set NOTIFY_EMAIL you@gmail.com")
+    return 0 if (in_sheet or mailed) else 2
 
 
 def cmd_report(a) -> int:

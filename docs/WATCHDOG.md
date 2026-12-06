@@ -38,7 +38,12 @@ For the world robot: a second check (`Clinic Growth World`) and  `cgw set HEALTH
 
 The phone notifications from the tablet (Termux:API) are optional: skip them if they are a bother.
 
-## Or: the watchdog in the Sheet (once, 5 minutes)
+## The watchdog in the Sheet (once, 5 minutes) - also brings your morning summaries
+
+Since 6 Dec 2026 this script also e-mails you each robot's 8:00 summary. The robots write it into the Sheet's
+**Daily Summary** tab; the script mails every new row to you through Google's own mail service, so it reaches your
+inbox (the copy sent from the robots' outreach Gmails often lands in Spam). Set it up even if you use healthchecks.io.
+If you set it up before, paste the new version over the old one and run **setup** again.
 
 On Android this needs the browser, not the Sheets app.
 

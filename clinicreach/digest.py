@@ -92,3 +92,47 @@ def build(store, settings: dict, now: float | None = None) -> tuple[str, str]:
 
 def recipient(settings: dict) -> str:
     return str(settings.get("DIGEST_EMAIL") or settings.get("NOTIFY_EMAIL") or "").strip()
+
+
+# ---------------------------------------------------------------------------------------------------- the Sheet route
+# Owner, 6 Dec 2026: the summaries from the robot's own Gmails stopped reaching his inbox (Gmail files mail from
+# cold-outreach accounts as spam, even to their owner). So every summary is also written into the Sheet's
+# "Daily Summary" tab, and the script in the Sheet (scripts/robot_watchdog.gs, mailSummaries) e-mails each new row to
+# the owner through Google's own mail service, which his inbox trusts.
+TAB = "Daily Summary"
+HEADERS = ["Date (India)", "Robot", "Subject", "Summary", "Written at (UTC)", "Mailed"]
+
+
+def to_sheet(settings: dict, subject: str, body: str, *, client=None, now: float | None = None) -> bool:
+    """One row per robot per day in the Daily Summary tab (a second summary on the same day replaces the first)."""
+    import time
+    from datetime import datetime, timezone
+
+    from leadgen.util import get_tz
+
+    from .health import robot_label
+
+    now = time.time() if now is None else now
+    sheet_id = str(settings.get("WR_SHEET_ID") or "").strip()
+    if client is None:
+        if not sheet_id:
+            return False
+        S.export(settings)
+        from leadgen.sheets import SheetsClient
+
+        client = SheetsClient(sheet_id)
+    day = datetime.fromtimestamp(now, get_tz("Asia/Kolkata")).strftime("%Y-%m-%d")
+    values = [day, robot_label(settings), subject, body,
+              datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), ""]
+    if TAB not in client.tabs():
+        client.batch_update([{"addSheet": {"properties": {"title": TAB, "gridProperties": {
+            "rowCount": 400, "columnCount": len(HEADERS), "frozenRowCount": 1}}}}])
+    ref = f"'{TAB}'"
+    rows = client.get_values(f"{ref}!A1:B400")
+    if not rows or not rows[0] or str(rows[0][0]).strip() != HEADERS[0]:
+        client.update_values(f"{ref}!A1", [HEADERS])
+        rows = [HEADERS[:2]] + rows[1:]
+    keys = [(str(r[0]).strip(), str(r[1]).strip()) if len(r) > 1 else ("", "") for r in rows]
+    n = keys.index((day, values[1])) + 1 if (day, values[1]) in keys else max(len(rows) + 1, 2)
+    client.update_values(f"{ref}!A{n}", [values])
+    return True

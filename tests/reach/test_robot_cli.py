@@ -333,3 +333,27 @@ def test_the_alarm_says_in_plain_words_that_gmail_stopped_the_mailbox(tmp_path, 
         robot.check_failures(robot.JOBS["emails"], "ok, with a problem to look at (cg log)", st, {},
                              http=lambda *a, **k: 200, mail=lambda s, subj, body: mails.append(body) or True)
     assert len(mails) == 1 and "WHY: Gmail stopped this mailbox for about a day" in mails[0]
+
+
+def test_the_morning_summary_goes_into_the_sheet_one_row_per_robot_per_day_and_the_script_mails_it():
+    """6 Dec 2026: the summaries sent from the robots' own Gmails reached the owner's spam. Each one is also written
+    into the Sheet's Daily Summary tab; the script in the Sheet mails new rows from Google's own mail service."""
+    from helpers import FakeSheetsSession
+    from leadgen.sheets import SheetsClient
+
+    from clinicreach import digest
+
+    session = FakeSheetsSession()
+    client = SheetsClient("sheet-id", session=session)
+    india, world = {"ROBOT": "india", "WR_SHEET_ID": "x"}, {"ROBOT": "intl", "WR_SHEET_ID": "x"}
+    assert digest.to_sheet(india, "India daily: 6 sent", "body a", client=client, now=ts("2026-12-06 08:00"))
+    assert digest.to_sheet(world, "World daily: 9 sent", "body b", client=client, now=ts("2026-12-06 08:00"))
+    assert digest.to_sheet(india, "India daily: 7 sent", "body c", client=client, now=ts("2026-12-06 09:10"))
+    assert digest.to_sheet(india, "India daily: 2 sent", "body d", client=client, now=ts("2026-12-07 08:00"))
+    rows = session.tabs["Daily Summary"]["rows"]
+    assert rows[0] == digest.HEADERS
+    assert [(r[0], r[1], r[2]) for r in rows[1:]] == [("2026-12-06", "India (cg)", "India daily: 7 sent"),
+                                                      ("2026-12-06", "World (cgw)", "World daily: 9 sent"),
+                                                      ("2026-12-07", "India (cg)", "India daily: 2 sent")]
+    text = (ROOT / "scripts" / "robot_watchdog.gs").read_text()
+    assert "function mailSummaries" in text and "'Daily Summary'" in text and "mailSummaries();" in text
