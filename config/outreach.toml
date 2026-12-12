@@ -4,12 +4,12 @@
 [email]
 enabled = true
 # Follow-ups: days after the first e-mail. Any reply stops them. They count towards each mailbox's daily limit.
-# [1, 2] (the owner, 30 Nov 2026): the first e-mail today, a follow-up tomorrow, the last one the day after, so every
-# new clinic costs up to 3 e-mails and 500 a day reaches about 170 new clinics a day. A clinic never gets two e-mails
-# within 20 hours (a follow-up held over a weekend waits a day). settings.txt FOLLOW_UP_DAYS=3,7 overrides it.
-follow_up_days = [1, 2]
-# The world robot (cgw, clinics outside India): the same three e-mails on three days in a row.
-follow_up_days_intl = [1, 2]
+# [4, 9] (relaunch, the owner, 11 Dec 2026; it was [1, 2]): 3 e-mails in all - the first, one 4 days later, the last 9
+# days after the first - each follow-up adding one new fact. A clinic never gets two e-mails within 20 hours.
+# settings.txt FOLLOW_UP_DAYS=4,9 overrides it (an old FOLLOW_UP_DAYS line there would still win: remove it).
+follow_up_days = [4, 9]
+# The world robot (cgw, clinics outside India): the same three e-mails.
+follow_up_days_intl = [4, 9]
 # The clinic's own working hours, in its own time zone, on its working days.
 window_start = "09:30"
 window_end = "17:30"

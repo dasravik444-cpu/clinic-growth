@@ -16,11 +16,21 @@ from email import policy
 from email.message import EmailMessage
 from email.utils import parseaddr
 
-from ..outreach.classify import bounced_addresses, classify_reply, is_bounce, new_text
+from ..outreach.classify import bounce_reason, bounced_addresses, classify_reply, is_bounce, new_text
 from .base import InboxEvent, Mailbox, SendResult, classify_smtp_error, txt
 
-HEADER_FIELDS = "FROM SUBJECT IN-REPLY-TO REFERENCES X-FAILED-RECIPIENTS AUTO-SUBMITTED X-AUTOREPLY PRECEDENCE"
+HEADER_FIELDS = "FROM SUBJECT DATE IN-REPLY-TO REFERENCES X-FAILED-RECIPIENTS AUTO-SUBMITTED X-AUTOREPLY PRECEDENCE"
 MAX_BODY_BYTES = 3_000_000
+
+
+def _when(date_header: str) -> float:
+    """The time a reply says it was sent (0 when unreadable)."""
+    from email.utils import parsedate_to_datetime
+
+    try:
+        return parsedate_to_datetime(date_header).timestamp() if date_header else 0.0
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return 0.0
 
 
 def message_text(msg) -> str:
@@ -191,7 +201,8 @@ class SmtpMailbox(Mailbox):
             hits = bounced_addresses(h, body, known_emails)
             if not hits and thread_email:
                 hits = {thread_email}
-            return [InboxEvent("bounce", e, ref=str(uid)) for e in sorted(hits)]
+            why = bounce_reason(body)
+            return [InboxEvent("bounce", e, text=why, ref=str(uid)) for e in sorted(hits)]
         # every header of the message (helpdesk systems mark theirs), not only the few read to find it
         kind = classify_reply(subject, body, {**{k.lower(): str(v) for k, v in msg.items()}, **h})
-        return [InboxEvent("reply", thread_email, kind, new_text(body), str(uid))]
+        return [InboxEvent("reply", thread_email, kind, new_text(body), str(uid), at=_when(h.get("date", "")))]

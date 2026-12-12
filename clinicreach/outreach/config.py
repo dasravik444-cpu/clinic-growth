@@ -28,8 +28,8 @@ DEFAULTS: dict = {
     "email": {
         "enabled": True,
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
-        "follow_up_days": [2, 5],
-        "follow_up_days_intl": [1, 2],      # the world robot (cgw): first e-mail, then the next day and the day after
+        "follow_up_days": [4, 9],           # relaunch, owner 11 Dec 2026: 3 e-mails in all, days 0, 4 and 9
+        "follow_up_days_intl": [4, 9],      # the world robot (cgw): the same
         # The business's own office hours, in its own time zone.
         "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
@@ -202,8 +202,8 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
                                                 if x]
             except ValueError:
                 raise OutreachConfigError("FOLLOW_UP_DAYS in settings.txt: whole days, e.g. 1,2") from None
-        if settings.get("ATTACH_PDF"):
-            o["email"]["attach_overview"] = S.flag(settings, "ATTACH_PDF", False)
+        # ATTACH_PDF no longer attaches the PDF to first e-mails (relaunch, owner 11 Dec 2026): it goes only to a
+        # clinic that says yes. The key is still read so an old settings.txt keeps working.
         if settings.get("CONFIRM_EMAILS"):
             o["email"]["confirm_open_data"] = S.flag(settings, "CONFIRM_EMAILS", True)
         if str(settings.get("ATTACH_AFTER_DAYS") or "").strip().isdigit():

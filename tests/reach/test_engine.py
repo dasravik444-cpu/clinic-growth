@@ -1,7 +1,7 @@
 """The sending engine: warm-up, turns between mailboxes, follow-ups, replies, bounces, brakes, country rules."""
 from __future__ import annotations
 
-from outreach_helpers import (Clock, FakeMailbox, box, engine, lead_row, make_leads, outreach_config, sheet,
+from outreach_helpers import (Clock, FakeMailbox, FakeMX, box, engine, lead_row, make_leads, outreach_config, sheet,
                               status_of, tab)
 
 from clinicreach.mail.base import InboxEvent, body_text
@@ -113,14 +113,15 @@ def test_follow_ups_come_from_the_same_mailbox_in_the_same_conversation_and_a_re
     boxes, mailers = [box(1), box(2)], {a.address: a, b.address: b}
     store = Store(str(tmp_path / "o.sqlite"))
     leads = make_leads(6)
-    run_day(store, clock, boxes, mailers, "2026-11-10", leads=leads)
+    o = outreach_config(email={"follow_up_days": [2, 5]})       # this test's own rhythm (the default is [4, 9])
+    run_day(store, clock, boxes, mailers, "2026-11-10", leads=leads, o=o)
     first = {str(m["To"]): (mb.address, m) for mb in (a, b) for _, m in mb.sent}
     assert len(first) == 6
     # one business answers before the follow-up
     replier = "owner1@ausbiz1.com"
     owner_box = a if first[replier][0] == a.address else b
     owner_box.inbox.append(InboxEvent("reply", replier, "other", "Who is this?"))
-    run_day(store, clock, boxes, mailers, "2026-11-12", leads=leads)              # two days later: follow-up 1
+    run_day(store, clock, boxes, mailers, "2026-11-12", leads=leads, o=o)        # two days later: follow-up 1
     for mb in (a, b):
         for _, m in mb.sent:
             if str(m["Subject"]).startswith("Re: ") and str(m["To"]) != "owner@example.org":
@@ -129,10 +130,10 @@ def test_follow_ups_come_from_the_same_mailbox_in_the_same_conversation_and_a_re
                 assert str(m["Subject"]) == "Re: " + str(orig["Subject"])
     followed = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "short follow-up" in body_text(m)]
     assert sorted(followed) == sorted(set(first) - {replier})
-    run_day(store, clock, boxes, mailers, "2026-11-16", leads=leads)              # day 5 fell on a Sunday: Monday
+    run_day(store, clock, boxes, mailers, "2026-11-16", leads=leads, o=o)        # day 5 fell on a Sunday: Monday
     last = [str(m["To"]) for mb in (a, b) for _, m in mb.sent if "Last note from me" in body_text(m)]
     assert sorted(last) == sorted(set(first) - {replier})
-    run_day(store, clock, boxes, mailers, "2026-11-23", leads=leads)
+    run_day(store, clock, boxes, mailers, "2026-11-23", leads=leads, o=o)
     assert sum(len(mb.sent) for mb in (a, b)) == 6 + 5 + 5 + 1      # ... + the alert to the owner about the reply
     assert [ld.status for ld in leads if ld.lead_id == "AUS-1"] == ["Replied - read it"]
     assert {ld.status for ld in leads if ld.lead_id != "AUS-1"} == {"Emailed - no reply"}
@@ -463,9 +464,9 @@ def test_a_mailbox_of_the_other_robot_is_left_alone(tmp_path):
     assert any("the India robot's countries: this robot leaves it alone" in n for n in summary["notes"])
 
 
-def test_attach_pdf_puts_the_lead_s_own_edition_on_first_e_mails(tmp_path, monkeypatch):
-    """ATTACH_PDF=yes (owner, 29 Nov 2026): Indian clinics get the India overview, the owner's copy from cg pdf;
-    the text then says it is attached and asks for a call. Without the switch, first e-mails carry nothing."""
+def test_first_e_mails_carry_no_pdf_even_with_attach_pdf_and_end_with_the_one_question(tmp_path, monkeypatch):
+    """Relaunch, owner 11 Dec 2026 (reverses 29 Nov / 1 Dec): no PDF on any first e-mail, in either robot, whatever
+    ATTACH_PDF says; the e-mail asks "Shall I send the 2-page overview?" and the PDF goes to whoever says yes."""
     import outreach_helpers
 
     from clinicreach.outreach import config as C
@@ -475,62 +476,49 @@ def test_attach_pdf_puts_the_lead_s_own_edition_on_first_e_mails(tmp_path, monke
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 india own copy")
     (tmp_path / "data" / "brochure-intl.pdf").write_bytes(b"%PDF-1.4 international own copy")
-    assert C.load(settings={"ATTACH_PDF": "yes", "MARKETS": "in"})["email"]["attach_overview"] is True
-    assert C.load(settings={"MARKETS": "in"})["email"]["attach_overview"] is False
-    for switch in (True, False):
-        o = outreach_config()
-        o["email"]["attach_overview"] = switch
-        clock = Clock("2026-11-10 10:00")
-        mb = FakeMailbox("sender1@gmail.com", clock=clock)
-        india = make_leads(1, prefix="CCU", tz="Asia/Kolkata", market="in", country="IN", city="Kolkata")
-        world = make_leads(1, prefix="AUS")
-        store = Store(str(tmp_path / f"{switch}.sqlite"))
-        engine(store, clock, [box(1)], {mb.address: mb}, leads=india + world, codes=("in", "us"), o=o, max_emails=2).run()
-        got = {str(m["To"]): m for _, m in mb.sent}
-        assert len(got) == 2
-        for lead, pdf in ((india[0], b"india own copy"), (world[0], b"international own copy")):
-            m = got[lead.emails[0]]
-            files = [(p.get_filename(), p.get_payload(decode=True)) for p in m.iter_attachments()]
-            body = body_text(m)
-            if switch:
-                assert files == [("Aurenflow-overview.pdf", b"%PDF-1.4 " + pdf)], files
-                assert "attached" in body and "call" in body and "sending you a two-page overview" not in body
-            else:
-                assert files == [] and "overview" in body and "attached" not in body
+    assert C.load(settings={"ATTACH_PDF": "yes", "MARKETS": "in"})["email"]["attach_overview"] is False
+    o = outreach_config()
+    o["email"]["attach_overview"] = True            # even if something switched it on
+    clock = Clock("2026-11-10 10:00")
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    india = make_leads(1, prefix="CCU", tz="Asia/Kolkata", market="in", country="IN", city="Kolkata")
+    world = make_leads(1, prefix="AUS")
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=india + world, codes=("in", "us"), o=o, max_emails=2).run()
+    got = {str(m["To"]): m for _, m in mb.sent}
+    assert len(got) == 2
+    for m in got.values():
+        assert list(m.iter_attachments()) == [] and "Shall I send the 2-page overview?" in body_text(m)
+        assert "attached" not in body_text(m)
 
 
-def test_three_e_mails_on_three_days_and_never_two_on_one_day(tmp_path):
-    """The owner, 30 Nov 2026: the first e-mail today, a follow-up tomorrow, another the day after. A follow-up held
-    over the weekend must not bring the next one on the same Monday."""
+def test_three_e_mails_on_days_0_4_and_9_and_never_two_on_one_day(tmp_path):
+    """Relaunch, owner 11 Dec 2026 (it was [1, 2]): the first e-mail, a follow-up 4 days later, the last 9 days after
+    the first, for both robots. A follow-up that falls on a closed day waits for the next working day."""
     from clinicreach.outreach import config as C
 
     o_in = C.load(settings={"MARKETS": "in"})
-    assert o_in["email"]["follow_up_days"] == [1, 2] and "sat" in o_in["email"]["days"]          # India: Saturdays too
-    assert "sat" not in C.load(settings={"MARKETS": "us", "ROBOT": "intl"})["email"]["days"]
+    assert o_in["email"]["follow_up_days"] == [4, 9] and "sat" in o_in["email"]["days"]          # India: Saturdays too
+    o_w = C.load(settings={"MARKETS": "us", "ROBOT": "intl"})
+    assert o_w["email"]["follow_up_days"] == [4, 9] and "sat" not in o_w["email"]["days"]
     assert C.load(settings={"MARKETS": "in", "FOLLOW_UP_DAYS": "3,7"})["email"]["follow_up_days"] == [3, 7]
-    o = outreach_config(email={**C.DEFAULTS["email"], "follow_up_days": [1, 2]})
+    o = outreach_config(email={**C.DEFAULTS["email"], "follow_up_days": [4, 9]})
     clock = Clock()
     mb = FakeMailbox("sender1@gmail.com", clock=clock)
     leads = make_leads(1)
     store = Store(str(tmp_path / "o.sqlite"))
-    days = {}
-    for day in ("2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17"):   # Thu ... Tue
+    sent_on = []
+    days = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17",
+            "2026-11-18", "2026-11-19", "2026-11-20"]                                       # Mon 9 ... Fri 20 Nov
+    for day in days:
         before = len(mb.sent)
         run_day(store, clock, [box(1)], {mb.address: mb}, day, leads=leads, o=o)
-        days[day] = len(mb.sent) - before
-    assert days == {"2026-11-12": 1, "2026-11-13": 1, "2026-11-14": 0, "2026-11-15": 0, "2026-11-16": 1,
-                    "2026-11-17": 0}, days
-    # Thursday: first e-mail; Friday: follow-up 1; follow-up 2 was due Saturday, the clinic is closed: Monday
-    sent_thu = make_leads(1, prefix="FRI", start=7)
-    store2 = Store(str(tmp_path / "o2.sqlite"))
-    mb2 = FakeMailbox("sender2@gmail.com", clock=clock)
-    days = {}
-    for day in ("2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24"):              # Fri ... Tue
-        before = len(mb2.sent)
-        run_day(store2, clock, [box(2)], {mb2.address: mb2}, day, leads=sent_thu, o=o)
-        days[day] = len(mb2.sent) - before
-    assert days == {"2026-11-20": 1, "2026-11-21": 0, "2026-11-22": 0, "2026-11-23": 1, "2026-11-24": 1}, days
-
+        sent_on += [day] * (len(mb.sent) - before)
+    # Monday 9: first e-mail; Friday 13 (day 4): follow-up 1; Wednesday 18 (day 9): the last one
+    assert sent_on == ["2026-11-09", "2026-11-13", "2026-11-18"], sent_on
+    bodies = [body_text(m) for _, m in mb.sent]
+    assert "Shall I send the 2-page overview?" in bodies[0] and "One number to consider" in bodies[1]
+    assert "Last note from me" in bodies[2]
 
 def test_1_dec_2026_shops_are_not_written_to_bounces_brake_early_and_held_alerts_go_out_later(tmp_path):
     """1 Dec 2026: a mattress store got an e-mail; 5 of 22 bounced and Gmail then stopped the mailbox; the alert to the
@@ -588,8 +576,7 @@ def test_outside_india_optical_surgical_and_smile_shop_are_practices_and_real_sh
     assert is_shop("City Opticals") and is_shop("City Opticals", "IN")              # India's rule is unchanged
 
 
-def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_their_own_follow_ups(tmp_path,
-                                                                                                    monkeypatch):
+def test_two_gmails_for_india_split_the_clinics_and_keep_their_own_follow_ups(tmp_path, monkeypatch):
     """The owner, 1 Dec 2026, adding a second Gmail to the India robot: each mailbox writes to its own set of clinics
     (never the same clinic from both), every first e-mail carries the PDF, follow-ups come from the mailbox that wrote
     first. A new mailbox capped with MAILBOX_2_MAX_PER_DAY sends no more than that; the other one still fills its day."""
@@ -603,7 +590,7 @@ def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_the
     (tmp_path / "data" / "brochure.pdf").write_bytes(b"%PDF-1.4 india own copy")
     o = outreach_config()
     o["email"]["attach_overview"] = True
-    o["email"]["follow_up_days"] = [1, 2]          # as in config/outreach.toml
+    o["email"]["follow_up_days"] = [1, 2]          # a short rhythm, so the test sees a follow-up the next day
     owner = "owner@example.org"
 
     def firsts(mb):
@@ -624,9 +611,8 @@ def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_the
             assert len(to_b) <= cap2 < len(to_a)                          # the capped one stops, the other goes on
         else:
             assert abs(len(to_a) - len(to_b)) <= 1                        # equal mailboxes: an even split
-        for m in firsts(a) + firsts(b):
-            files = [(p.get_filename(), p.get_payload(decode=True)) for p in m.iter_attachments()]
-            assert files == [("Aurenflow-overview.pdf", b"%PDF-1.4 india own copy")]
+        for m in firsts(a) + firsts(b):                 # relaunch, 11 Dec 2026: no PDF on first e-mails
+            assert list(m.iter_attachments()) == []
         run_day(store, clock, boxes, mailers, "2026-11-11", **kw)          # the next day: follow-up 1 and new clinics
         first_from = {str(m["To"]): mb.address for mb in (a, b) for m in firsts(mb)}
         assert len(first_from) == len(firsts(a)) + len(firsts(b))          # still nobody written to by both
@@ -634,39 +620,6 @@ def test_two_gmails_for_india_split_the_clinics_each_attach_the_pdf_and_keep_the
         assert follow
         for addr, m in follow:
             assert first_from[str(m["To"])] == addr and not list(m.iter_attachments())
-
-
-def test_a_new_mailbox_offers_the_pdf_until_it_has_sent_on_enough_days(tmp_path, monkeypatch):
-    """Owner, 1 Dec 2026: the new Gmail's e-mail landed in spam. A mailbox sends its first e-mails without the PDF
-    until it has sent on attach_after_days days; they offer it instead, and so do its follow-ups."""
-    monkeypatch.setenv("WR_DATA_DIR", str(tmp_path / "data"))
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "brochure-intl.pdf").write_bytes(b"%PDF-1.4 intl")
-    o = outreach_config()
-    o["email"].update(attach_overview=True, attach_after_days=2, follow_up_days=[1, 2])
-    clock = Clock("2026-11-10 10:00")
-    mb = FakeMailbox("sender1@gmail.com", clock=clock)
-    store = Store(str(tmp_path / "o.sqlite"))
-    leads = make_leads(6)
-    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=1).run()
-    first = mb.sent[-1][1]
-    assert not list(first.iter_attachments()) and "attached" not in body_text(first)
-    clock.set("2026-11-11 12:00")                       # next day: the follow-up offers it too, and a second day sent
-    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=2).run()
-    follow = next(m for _, m in mb.sent if str(m["Subject"]).startswith("Re:"))
-    assert not list(follow.iter_attachments()) and "attached" not in body_text(follow)
-    clock.set("2026-11-12 14:00")                       # two sending days behind it: first e-mails carry the PDF
-    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=3).run()
-    news = [m for _, m in mb.sent if not str(m["Subject"]).startswith("Re:")]
-    assert [p.get_filename() for p in news[-1].iter_attachments()] == ["Aurenflow-overview.pdf"]
-    assert "attached" in body_text(news[-1])
-    from clinicreach.outreach import config as C
-    assert C.load(settings={"ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0
-    # the India robot attaches from day one (owner, 1 Dec 2026); the world robot waits; settings.txt decides for both
-    assert C.load(settings={"ROBOT": "india", "MARKETS": "in"})["email"]["attach_after_days"] == 0
-    assert C.load(settings={"ROBOT": "intl"})["email"]["attach_after_days"] == 7
-    assert C.load(settings={"ROBOT": "india", "ATTACH_AFTER_DAYS": "7"})["email"]["attach_after_days"] == 7
-    assert C.load(settings={"ROBOT": "intl", "ATTACH_AFTER_DAYS": "0"})["email"]["attach_after_days"] == 0
 
 
 def test_late_bounces_of_older_e_mails_do_not_count_in_a_fresh_start(tmp_path):
@@ -688,3 +641,79 @@ def test_late_bounces_of_older_e_mails_do_not_count_in_a_fresh_start(tmp_path):
                            (f"old{i}@clinic{i}.example", f"k{i}", addr, 1, t0 + 9000, "2026-12-05", "bounced"))
     assert ramp.bounce_window(store, addr, t0 + 10000) == (1, 0)
     assert store.bounced_since(addr, t0 - 60) == 5      # within the week they still count
+
+
+def test_lead_fit_skips_suppliers_chains_and_helpdesk_inboxes_and_writes_to_a_person_first(tmp_path):
+    """Relaunch, owner 11 Dec 2026: dental/medical suppliers and distributors, chains and help@/support@/
+    customerservice@/marketing@ inboxes are never written to; the doctor's or manager's own address goes first."""
+    from clinicreach.mail.verify import Verifier
+    from clinicreach.outreach.engine import is_shop, prefer_person
+
+    for name, country in (("ABC Dental Supplies", "IN"), ("Sharma Medical Distributors", "IN"), ("Smile Dental Lab", "IN"),
+                          ("Clove Dental - Salt Lake", "IN"), ("Aspen Dental", "US"), ("Specsavers Opticians", "GB")):
+        assert is_shop(name, country), name
+    for name, country in (("Dr. Sen's Dental Clinic", "IN"), ("Lotus Diagnostic Centre", "IN"),
+                          ("Bright Smile Dentistry", "US"), ("Woodlawn Optical", "US")):
+        assert not is_shop(name, country), name
+    assert prefer_person(["info@clinic.example", "dr.sen@gmail.com", "contact@clinic.example", "priya.k@clinic.example"]) \
+        == ["dr.sen@gmail.com", "priya.k@clinic.example", "info@clinic.example", "contact@clinic.example"]
+    v = Verifier(mx=FakeMX())
+    for local in ("help", "support", "customerservice", "customer.service", "marketing"):
+        assert v.check(f"{local}@clinic.example")[0] != "ok", local
+    assert v.check("dr.sen@clinic.example")[0] == "ok"
+    # in a run: the person's address, never the helpdesk; the supplier is left out
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    leads = make_leads(2)
+    leads[0].emails = ["info@ausbiz1.com", "dr.mehta@ausbiz1.com"]
+    leads[1].business, leads[1].emails = "Austin Dental Supplies", ["owner2@ausbiz2.com"]
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=5).run()
+    assert [str(m["To"]) for _, m in mb.sent] == ["dr.mehta@ausbiz1.com"]
+
+
+def test_a_reply_counts_as_a_person_s_only_when_a_person_wrote_it(tmp_path):
+    """Relaunch, owner 11 Dec 2026: ticket numbers, "we have received your request", "thank you for contacting", or an
+    answer within 2 minutes of our e-mail are a machine's, never "interested"."""
+    from clinicreach.outreach.classify import classify_reply
+
+    for text in ("Thank you for contacting Smile Care. Yes, we will get back to you.", "Your request #48213 is open.",
+                 "We have received your request and will revert shortly. Interested? Call us.", "[#55121] Re: hello"):
+        assert classify_reply("Re: Missed calls", text) == "auto", text
+    assert classify_reply("Re: Missed calls", "Yes please, send the overview.") == "positive"
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    leads = make_leads(2)
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=2).run()
+    sent_at = {str(m["To"]): t for t, m in mb.sent}
+    quick, human = "owner1@ausbiz1.com", "owner2@ausbiz2.com"
+    mb.inbox += [InboxEvent("reply", quick, "positive", "Yes, send it.", at=sent_at[quick] + 60),
+                 InboxEvent("reply", human, "positive", "Yes, send it.", at=sent_at[human] + 3600)]
+    clock.sleep(3600)
+    code, summary = engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, max_emails=0).run()
+    assert summary["positive"] == 1
+    assert [r["email"] for r in store.q("SELECT email FROM replies")] == [human]
+
+
+def test_the_daily_report_tells_gmail_blocks_from_missing_addresses_and_shows_the_7_day_reply_rate(tmp_path):
+    """Relaunch, owner 11 Dec 2026: 42 of the India mailbox's 46 "bounces" were Gmail blocking our own e-mail (5.7.1)."""
+    from clinicreach import digest
+    from clinicreach.outreach.classify import bounce_reason
+
+    assert bounce_reason("550 5.7.1 Message blocked. Your message has been blocked") == "blocked"
+    assert bounce_reason("550-5.1.1 The email account that you tried to reach does not exist") == "not found"
+    store = Store(str(tmp_path / "o.sqlite"))
+    now = 1_800_000_000.0
+    rows = [("a@x.example", 1, "sent", None), ("b@x.example", 1, "sent", None), ("c@x.example", 1, "sent", None),
+            ("d@x.example", 1, "sent", None), ("a@x.example", 1, "bounced", "bounce: blocked"),
+            ("b@x.example", 1, "bounced", "bounce: not found"), ("c@x.example", 1, "invalid", "550 5.1.1 user unknown"),
+            ("e@x.example", 1, "bounced", "bounce message")]
+    for email, step, status, err in rows:
+        store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status,error) VALUES(?,?,?,?,?,?,?,?)",
+                           (email, "k", "sender1@gmail.com", step, now - 3600, "2026-12-11", status, err))
+    store.conn.execute("INSERT INTO replies(email,lead_key,mailbox,kind,received_at) VALUES(?,?,?,?,?)",
+                       ("d@x.example", "k", "sender1@gmail.com", "positive", now - 1800))
+    subject, body = digest.build(store, {"ROBOT": "india"}, now=now)
+    assert "blocked by Gmail (5.7.1): 1" in body and "address not found:  2" in body and "other / unknown:    1" in body
+    assert "Reply rate, last 7 days: 1 replies to 4 first e-mails = 25.0% (benchmark 5%, aim 10%" in body

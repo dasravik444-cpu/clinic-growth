@@ -20,7 +20,10 @@ DEAD_LOCAL = re.compile(r"^(no-?reply|do-?not-?reply|donotreply|mailer-daemon|po
                         r"([._+-].*)?$", re.I)
 # Lists and departments that are not the owner or the front desk: a pitch there is unread at best, reported at worst.
 WRONG_DESK = re.compile(r"^(careers?|jobs?|recruit\w*|hr|press|media|pr|investors?|billing|invoices?|accounts?|payable|"
-                        r"receivable|legal|compliance|it|tech|support|helpdesk|orders?|returns?|wholesale|donations?)$", re.I)
+                        r"receivable|legal|compliance|it|tech|support|helpdesk|orders?|returns?|wholesale|donations?|"
+                        # relaunch, owner 11 Dec 2026: helpdesk and marketing inboxes are never written to
+                        r"help|helpline|customer[._-]?service|customerservices|customer[._-]?care|cs|marketing|"
+                        r"digital[._-]?marketing|sales)$", re.I)
 TYPO_DOMAINS = {
     "gmial.com", "gmai.com", "gmal.com", "gamil.com", "gnail.com", "gmail.co", "gmail.con", "gmail.cm", "gmaill.com",
     "gmail.om", "gmali.com", "hotmial.com", "hotmai.com", "hotmal.com", "hotmail.co", "hotmail.con", "homail.com",

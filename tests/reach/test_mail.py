@@ -386,10 +386,13 @@ def test_the_whatsapp_number_is_in_the_first_and_last_e_mail_when_set():
     lead = Lead(key="k-wa", business="Smile Care Dental Studio", category_key="dental", country="IN", market="in",
                 city="Kolkata", emails=["a@b.com"])
     phone = SENDER["phone"]
-    assert f"Or message me on WhatsApp: {phone}." in T.first_email(lead, o)[1]
+    first = T.first_email(lead, o)[1]
+    # relaunch, 11 Dec 2026: the first e-mail ends with the one question; the number is in its signature
+    assert "Shall I send the 2-page overview?\n" in first and f"WhatsApp / phone: {phone}" in first
     assert f"or message me on WhatsApp: {phone}." in T.follow_up(lead, o, 2)
     bare = outreach_config(sender={**SENDER, "phone": ""})
-    assert "message me on WhatsApp" not in T.first_email(lead, bare)[1]
+    assert "WhatsApp / phone" not in T.first_email(lead, bare)[1]
+    assert "message me on WhatsApp" not in T.follow_up(lead, bare, 2)
 
 
 def test_the_two_robots_share_the_sheet_and_nothing_else():
@@ -456,7 +459,8 @@ def test_the_wider_audience_gets_its_own_wording():
     mind = T.first_email(Lead(key="k-mind", business="Sample Counselling", category_key="mind", country="IN",
                               market="in", city="Kolkata", emails=["a@b.com"]), o)[1]
     assert "session" in mind and "no detail in the message" in mind
-    assert "WhatsApp, Facebook and Instagram ads" in T.follow_up(lab, o, 1)
+    # relaunch, 11 Dec 2026: the ads are the last follow-up's one new fact
+    assert "WhatsApp, Facebook and Instagram ads" in T.follow_up(lab, o, 2)
 
 
 def test_the_world_robot_s_new_practices_get_their_own_words_and_the_ads_offer():
@@ -473,9 +477,39 @@ def test_the_world_robot_s_new_practices_get_their_own_words_and_the_ads_offer()
                     emails=["a@b.com"], market="us", country="US", city="New York")
         subject, body = T.first_email(lead, o)
         assert word in body.lower() and not lint(subject, body, footer=T.context(lead, o)["footer"])
-        assert "lead-generation ad campaigns on Google, Facebook, Instagram and WhatsApp" in T.follow_up(lead, o, 1)
+        assert "lead-generation ad campaigns on Google, Facebook, Instagram and WhatsApp" in T.follow_up(lead, o, 2)
     india = Lead(key="k-in", lead_id="CCU-1", business="Smile Dental", category_key="dental", category_label="x",
                  emails=["a@b.in"], market="in", country="IN", city="Kolkata")
     # India (owner, 30 Nov 2026): the ads too, but never the word Google in an Indian e-mail
-    fu = T.follow_up(india, o, 1)
+    fu = T.follow_up(india, o, 2)
     assert "WhatsApp, Facebook and Instagram ads" in fu and "google" not in fu.lower()
+
+
+
+def test_the_relaunch_e_mails_are_short_with_one_offer_no_pdf_and_end_with_the_one_question():
+    """Owner, 11 Dec 2026: 714 e-mails, 0 replies. Every first e-mail under 90 words, one offer, no attachment, ending
+    "Shall I send the 2-page overview?"; 3 e-mails in all on days 0, 4 and 9, each follow-up adding one new fact."""
+    from clinicreach.mail.lint import body_without_footer, words
+    from clinicreach.outreach import config as C
+
+    long_name = "Bright Smile Dental Studio and Implant Centre of Salt Lake"
+    usp = "Calm, painless dental care for the whole family, close to home, 7 days"
+    for robot, market, country in (("india", "in", "IN"), ("intl", "us", "US"), ("intl", "gb", "GB")):
+        o = C.load(settings={"ROBOT": robot, "MARKETS": market, "ATTACH_PDF": "yes", "SENDER_NAME": "Ravik Das",
+                             "SENDER_BUSINESS": "Aurenflow", "SENDER_PHONE": "+91 90000 00000",
+                             "POSTAL_ADDRESS": "1 Road, Kolkata"})
+        assert o["email"]["follow_up_days"] == [4, 9] and not o["email"]["attach_overview"]
+        for key in list(T.GROUPS) + ["doctor"]:
+            for name, line in (("Dr. Sen Clinic", ""), (long_name, usp)):
+                lead = Lead(key=f"k-{key}-{name}", lead_id="X-1", business=name, category_key=key, country=country,
+                            market=market, city="Kolkata", emails=["a@b.com"], usp=line)
+                footer = T.context(lead, o)["footer"]
+                subject, body = T.first_email(lead, o)
+                main = body_without_footer(body, footer)
+                assert words(main) < 90 and main.split("\n\n")[-2].strip() == "Shall I send the 2-page overview?", main
+                assert len(subject) <= 60 and not lint(subject, body, footer=footer)
+                fu1, fu2 = T.follow_up(lead, o, 1), T.follow_up(lead, o, 2)
+                assert "One number to consider" in fu1 and ("ads" in fu2 or "ad campaigns" in fu2)
+                for fu in (fu1, fu2):
+                    assert words(body_without_footer(fu, footer)) < 90 and not lint(subject, fu, footer=footer,
+                                                                                    follow_up=True)

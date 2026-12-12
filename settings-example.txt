@@ -60,12 +60,11 @@ OUTLOOK_CLIENT_ID=
 #    Which countries: in = India. Later also: us, gb, ca, au, nz, ie, ae, sg (several: in,gb,us)
 MARKETS=in
 
-# The overview PDF in every FIRST e-mail (yes), or only for those who reply "yes" (no). The robot attaches its own
-# edition (the India robot the India one), your copy from  cg pdf  first. A PDF on a cold e-mail from a new Gmail
-# lands in spam more often: watch  cg report  for bounces and the spam test.
+# The overview PDF: since 11 Dec 2026 it goes ONLY to a clinic that replies "yes" (first e-mails never carry it: an
+# attachment from a new sender pulled them into spam). This line no longer changes that.
 ATTACH_PDF=no
 
-# Follow-ups: days after the first e-mail (empty = config/outreach.toml: 1,2 = the next day and the day after)
+# Follow-ups: days after the first e-mail (empty = config/outreach.toml: 4,9 = three e-mails on days 0, 4 and 9)
 FOLLOW_UP_DAYS=
 # The alarm: the robot writes a sign of life to the Sheet every 10 minutes (ROBOT_HEALTH=no switches it off); the
 # watchdog in the Sheet e-mails you when it stops (docs/WATCHDOG.md). Optional: a healthchecks.io ping URL as well.

@@ -256,8 +256,8 @@ def test_the_owner_is_told_once_when_a_job_keeps_failing(tmp_path, monkeypatch):
 def test_the_world_robot_writes_three_days_in_a_row_and_india_keeps_its_own_rhythm():
     intl = C.load(ROOT / "config" / "outreach.toml", settings={"ROBOT": "intl", "MARKETS": "us,gb"})
     india = C.load(ROOT / "config" / "outreach.toml", settings={"ROBOT": "india", "MARKETS": "in"})
-    assert intl["email"]["follow_up_days"] == [1, 2]
-    assert india["email"]["follow_up_days"] == [1, 2]          # India too (owner, 30 Nov 2026)
+    assert intl["email"]["follow_up_days"] == [4, 9]           # relaunch, owner 11 Dec 2026
+    assert india["email"]["follow_up_days"] == [4, 9]
 
 
 def test_the_world_robot_searches_twice_a_day_while_no_office_of_its_countries_is_open():

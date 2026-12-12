@@ -27,6 +27,9 @@ _WHAT = ("We set that up for your clinic: a receptionist that answers every call
          "books the visit and sends the reminder. {extra} It handles appointments only and never "
          "gives medical advice; anything clinical is passed to you.")
 
+# The one offer of the first e-mail (relaunch, 11 Dec 2026).
+OFFER = ("We set up a receptionist that answers every call and WhatsApp message, day and night, and books the visit. "
+         "It never gives medical advice.")
 ADS_LINE = "We also run lead-generation ad campaigns on Google, Facebook, Instagram and WhatsApp, and build websites."
 CONTROL_LINE = "You decide what the receptionist may say and hear it before any patient does. "
 # India (the owner, 30 Nov 2026): the ads as well; no "Google" in an Indian e-mail (no review offer can be read in)
@@ -254,6 +257,15 @@ _GROUP_WORDS = {
 }
 
 
+# The one offer of the first e-mail, where a practice type needs its own point (relaunch, 11 Dec 2026)
+GROUPS["diagnostics"]["offer"] = ("We set up a receptionist that answers every call and WhatsApp message, day and night, "
+                                  "and books the test or the home sample collection. It never gives medical advice.")
+for _g in ("mind", "therapy"):
+    GROUPS[_g]["offer"] = ("We set up a receptionist that answers every call and WhatsApp message, day and night, and "
+                           "books the session, discreetly, with no detail in the message. It never gives advice of any "
+                           "kind.")
+
+
 def doctor_of(business: str) -> str:
     """The doctor a practice is named after ("Dr. Rakesh Rajput - Best Orthopedic Surgeon" -> "Dr. Rakesh Rajput"),
     or "" for a practice with a business name ("Smile Care Dental Studio", "Dr. Sen's Dental Clinic")."""
@@ -279,28 +291,31 @@ def category_group(key: str) -> str:
 
 # ------------------------------------------------------------------------------------------------- the e-mails
 EN = {
+    # The relaunch (owner, 11 Dec 2026: 714 e-mails, 0 replies; Plant Parlour's short, no-PDF e-mail got 14 asks):
+    # under 90 words, one offer, no attachment, ending with the one question. The PDF goes only to whoever says yes.
     "first": """{greeting}
 
-{intro}
+{intro} {pain}
 
-{pain} {what}
+{offer}
 
-{cta}{whatsapp_cta}
+Shall I send the 2-page overview?
 
 {sender_first}
 {footer}""",
+    # Three e-mails in all (first, day 4, day 9); each follow-up adds one new fact.
     "follow_ups": [
         """{greeting}
 
-A short follow-up on my note about {topic}. In plain numbers: {math}. {control_line}{extra_offer}
+A short follow-up on my note about {topic}. One number to consider: {math}.
 
-{cta2}
+Shall I send the 2-page overview?
 
 {sender_first}
 {footer}""",
         """{greeting}
 
-Last note from me. If this is not a priority for {business} right now, no problem at all, and I won't write again. If it is, reply "yes" and {next_step}{whatsapp_or}.
+Last note from me. {extra_offer} If any of it is useful for {business}, reply "yes" and {next_step}{whatsapp_or}. If not, no problem at all, and I won't write again.
 
 All the best,
 {sender_first}
@@ -319,19 +334,9 @@ I said I would not write again, so only this: the offer stands whenever the fron
                     "{business} came up while I was looking at {audience} in {place}."],
     "intro_noplace": ["I came across {business} while looking at {audience}.",
                       "{business} came up while I was looking at {audience}."],
-    "cta": ['Would it be worth sending you a two-page overview? A one-word "yes" is enough.',
-            'Shall I send you a two-page overview of how it works? Just reply "yes".',
-            'Would a two-page overview be useful? A reply with "yes" is all it takes.'],
-    "cta2": ['Shall I send the two-page overview? A "yes" is enough.',
-             'Would you like the two-page overview? Just reply "yes".'],
-    # ATTACH_PDF=yes: the overview is already in the first e-mail, so the next step is a call
-    "cta_attached": ['I have attached a two-page overview. Would a 15-minute call be useful? A one-word "yes" is enough.',
-                     'A two-page overview is attached. Shall we have a short call? Just reply "yes".',
-                     'The attached two-page overview shows how it works. Would a short call help? Just reply "yes".'],
-    "cta2_attached": ['Shall we have a 15-minute call about it? A "yes" is enough.',
-                      'Would a short call be useful? Just reply "yes".'],
-    "next_step": "I'll send you the two-page overview",
-    "next_step_attached": "we'll set up a 15-minute call",
+    "cta": ["Shall I send the 2-page overview?"],
+    "cta2": ["Shall I send the 2-page overview?"],
+    "next_step": "I'll send you the 2-page overview",
     "greeting_named": ["Hi {first_name},"],
     "greeting_team": ["Hello,", "Hi there,", "Hello {business} team,"],
     # The end of every e-mail. US and Canadian law ask for the sender's postal address and a way to say no in every
@@ -358,7 +363,8 @@ The easiest next step is a 15-minute call.{booking_line} Just reply with a day a
 }
 LANGS = {"en": EN}
 
-PLACEHOLDERS = {"greeting", "extra_offer", "control_line", "intro", "pain", "what", "math", "topic", "cta", "cta2", "business", "first_name",
+PLACEHOLDERS = {"greeting", "extra_offer", "control_line", "intro", "pain", "what", "offer", "math", "topic", "cta", "cta2",
+                "business", "first_name",
                 "first_name_or_there", "audience", "people", "place", "usp", "sender_name", "sender_first",
                 "sender_business", "sender_phone", "sender_address", "sender_website", "footer", "phone_line",
                 "address_line", "source_line", "booking_line", "whatsapp_line", "whatsapp_cta", "whatsapp_or",
@@ -453,7 +459,7 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     ctx["greeting"] = render(pick(t["greeting_named"] if first else t["greeting_team"], seed + "|g"), ctx)
     if doctor and not first:
         ctx["greeting"] = f"Dear {doctor},"
-    if usp and 20 <= len(usp) <= 140:
+    if usp and 20 <= len(usp) <= 70:      # a longer line would push the first e-mail over 90 words
         ctx["intro"] = render(pick(t["intro_usp"], seed + "|i"), ctx)
     else:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], seed + "|i"), ctx)
@@ -467,10 +473,10 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     # under 90 words even for a long clinic name; India's follow-up is unchanged.
     ctx["control_line"] = CONTROL_LINE if india else ""
     ctx["math"] = render(g["math"], ctx)
-    attached = bool((o.get("email") or {}).get("attach_overview"))
-    ctx["cta"] = render(pick(t["cta_attached"] if attached else t["cta"], seed + "|c"), ctx)
-    ctx["cta2"] = render(pick(t["cta2_attached"] if attached else t["cta2"], seed + "|c2"), ctx)
-    ctx["next_step"] = t["next_step_attached"] if attached else t["next_step"]
+    ctx["offer"] = render(g.get("offer") or OFFER, ctx)
+    ctx["cta"] = render(pick(t["cta"], seed + "|c"), ctx)
+    ctx["cta2"] = render(pick(t["cta2"], seed + "|c2"), ctx)
+    ctx["next_step"] = t["next_step"]
     rules = pack.rules
     source = t["source_line"] if rules.privacy_notice else (t["offer_line"] if rules.postal_address_required else "")
     ctx["source_line"] = (render(source, ctx) + " ") if source else ""
@@ -484,14 +490,36 @@ def subject_for(lead, o: dict) -> str:
     options = t.get("subjects") or group_words(o, category_group(lead.category_key))["subjects"]
     doctor = doctor_of(lead.business)
     name = doctor or short_business(lead.business)
-    text = render(pick(options, lead.key + "|s"),
-                  {"business": name, "clinic": possessive(doctor) + " clinic" if doctor else name})
+    template = pick(options, lead.key + "|s")
+    text = render(template, {"business": name, "clinic": possessive(doctor) + " clinic" if doctor else name})
+    room = 60 - len(pack.rules.subject_prefix)
+    while len(text) > room and len(name.split()) > 2:       # a long listing name: its first words, never cut mid-word
+        name = " ".join(name.split()[:-1])
+        text = render(template, {"business": name, "clinic": possessive(doctor) + " clinic" if doctor else name})
     return pack.rules.subject_prefix + text[:1].upper() + text[1:]
 
 
+FIRST_MAX_WORDS = 89      # relaunch, 11 Dec 2026: under 90 words, the footer not counted
+
+
 def first_email(lead, o: dict, *, mailbox_name: str = "") -> tuple[str, str]:
+    """The first e-mail, under 90 words: when a long clinic name and the line from its website make it longer, the
+    line from the website goes first, then the shorter of the practice type's two pain sentences is used."""
+    from ..mail.lint import body_without_footer, words
+
     ctx = context(lead, o, mailbox_name=mailbox_name)
-    return subject_for(lead, o), render(texts(o, PACKS.get(lead.country or "US", PACKS["US"]).language)["first"], ctx)
+    t = texts(o, PACKS.get(lead.country or "US", PACKS["US"]).language)
+    body = render(t["first"], ctx)
+    if words(body_without_footer(body, ctx["footer"])) > FIRST_MAX_WORDS:
+        place = ctx["place"]
+        ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], lead.key + "|i"), ctx)
+        body = render(t["first"], ctx)
+    if words(body_without_footer(body, ctx["footer"])) > FIRST_MAX_WORDS:
+        pains = group_words(o, category_group(lead.category_key))["pain"]
+        pains = [pains] if isinstance(pains, str) else pains
+        ctx["pain"] = render(min(pains, key=lambda p: words(render(p, ctx))), ctx)
+        body = render(t["first"], ctx)
+    return subject_for(lead, o), body
 
 
 def follow_up(lead, o: dict, n: int, *, mailbox_name: str = "") -> str:

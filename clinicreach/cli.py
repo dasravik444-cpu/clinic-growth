@@ -259,22 +259,10 @@ def cmd_check(_a) -> int:
     pdf = overview_pdf(o, market) or ROOT / str(o["auto_reply"]["attachment"])
     own = pdf.is_file() and S.data_dir() in pdf.parents
     edition = "India" if market == "in" else "international"
-    who = "first e-mails and businesses that reply" if o["email"].get("attach_overview") else "businesses that reply \"yes\""
+    who = "businesses that reply \"yes\" (first e-mails carry no PDF)"
     line(pdf.is_file(), f"overview PDF ({edition} edition) for {who}: "
          + ((("your copy from  cg pdf " if own else "the copy without your phone and e-mail ( cg pdf  puts yours in place)"))
             if pdf.is_file() else f"{pdf.name} is missing"), warn=True)
-    wait = int(o["email"].get("attach_after_days") or 0)
-    if o["email"].get("attach_overview") and wait and outreach_db().exists():
-        store = open_store()
-        try:
-            for b in [b for b in S.mailboxes(settings) if not b.problem()]:
-                row = store.one("SELECT COUNT(DISTINCT day) FROM sends WHERE mailbox=? AND status='sent'", (b.key,))
-                days = int(row[0] or 0) if row else 0
-                if days < wait:
-                    print(f"     {b.address}: first e-mails WITHOUT the PDF (they offer it) until it has sent on {wait} "
-                          f"days ({days} so far): a new Gmail's attachments go to spam")
-        finally:
-            store.close()
     print("\nAll good." if ok else "\nFix the lines marked [!!] (cg settings), then run  cg check  again.")
     return 0 if ok else 1
 
@@ -1024,8 +1012,8 @@ def cmd_set(a) -> int:
         print("A clinic that answers (interested, or with a question) is now sent on to this address: who it is, their "
               "phone and what they wrote. Answer them from the mailbox they wrote to.")
     if key == "ATTACH_PDF":
-        print("First e-mails " + ("now carry the overview PDF (the one  cg pdf  put in place) and ask for a call."
-                                  if value.lower() in ("yes", "true", "1", "on") else "carry no PDF; it goes to whoever replies \"yes\"."))
+        print("Saved, but since 11 Dec 2026 first e-mails never carry the PDF (it pulled them into spam): it goes only "
+              "to a clinic that replies \"yes\".")
     if key == "ATTACH_AFTER_DAYS":
         print("A mailbox now attaches the PDF " + ("from its first day." if value.strip() in ("", "0") else
               f"once it has sent on {value.strip()} days; before that its first e-mails offer the PDF instead."))

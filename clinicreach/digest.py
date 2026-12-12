@@ -22,7 +22,7 @@ DAY = 86400
 
 def numbers(store, since: float, until: float) -> dict:
     q = store.q
-    sends = q("SELECT step, status, mailbox FROM sends WHERE sent_at>=? AND sent_at<?", (since, until))
+    sends = q("SELECT step, status, mailbox, error FROM sends WHERE sent_at>=? AND sent_at<?", (since, until))
     first = sum(1 for r in sends if r["status"] == "sent" and r["step"] == 1)
     follow = sum(1 for r in sends if r["status"] == "sent" and r["step"] >= 2)
     refused = sum(1 for r in sends if r["status"] == "invalid")
@@ -34,7 +34,16 @@ def numbers(store, since: float, until: float) -> dict:
         if r["status"] == "sent" and r["step"] >= 1:
             per_box[r["mailbox"]] = per_box.get(r["mailbox"], 0) + 1
     sent = first + follow
+    from .outreach.classify import bounce_reason
+
+    why = {"blocked": 0, "not found": 0, "other": 0}
+    for r in sends:
+        if r["status"] in ("bounced", "invalid"):
+            err = str(r["error"] or "")
+            # recorded since 12 Dec 2026 as "bounce: blocked|not found|other"; older rows hold the server's own words
+            why[err[8:] if err.startswith("bounce: ") and err[8:] in why else bounce_reason(err)] += 1
     return {"sent": sent, "first": first, "followups": follow, "refused": refused, "bounced": bounced,
+            "blocked": why["blocked"], "not_found": why["not found"], "bounce_other": why["other"],
             "delivered": max(0, sent - bounced), "replies": sum(kinds.values()), **kinds, "per_box": per_box}
 
 
@@ -73,6 +82,10 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
              f"E-mails sent:         {n['sent']}   (first e-mails {n['first']}, follow-ups {n['followups']})",
              f"Delivered:            {n['delivered']}{pct(n['delivered'], n['sent'])}   (sent and not bounced back)",
              f"Bounced:              {n['bounced'] + n['refused']}",
+             f"  blocked by Gmail (5.7.1): {n['blocked']}   (Gmail refused our own e-mail: a reputation problem, "
+             f"not a bad address)",
+             f"  address not found:  {n['not_found']}",
+             f"  other / unknown:    {n['bounce_other']}",
              f"Replies:              {n['replies']}{pct(n['replies'], n['first'] or n['sent'])}",
              f"  interested (yes):   {n['positive']}",
              f"  question / other:   {n['other']}",
@@ -87,6 +100,13 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
                 f"today's limit {state.get('cap') or '-'}"
             lines.append(f"  {b.address}: {n['per_box'].get(b.key, 0)} sent, {note}")
         lines.append("")
+    # the 7-day reply rate against the benchmark (relaunch, owner 11 Dec 2026: 5% the benchmark, 10% the aim)
+    week = numbers(store, now - 7 * DAY, now)
+    rate = 100 * week["replies"] / week["first"] if week["first"] else 0.0
+    verdict = ("at or above the aim" if rate >= 10 else "at or above the benchmark" if rate >= 5 else "below the benchmark")
+    lines += [f"Reply rate, last 7 days: {week['replies']} replies to {week['first']} first e-mails = {rate:.1f}% "
+              f"(benchmark 5%, aim 10%: {verdict})" if week["first"] else
+              "Reply rate, last 7 days: no first e-mails sent (benchmark 5%, aim 10%)", ""]
     lines += ["Since the start:",
               f"  clinics written to {written}, e-mails sent {all_time['sent']}, replies {all_time['replies']} "
               f"(interested {all_time['positive']}, not interested {all_time['negative']}), "

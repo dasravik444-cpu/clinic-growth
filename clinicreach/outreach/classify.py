@@ -30,7 +30,10 @@ AUTO_TEXT = re.compile(           # strong: only machines write this
     r"\s+your\s+(experience|interaction)|your\s+opinion\s+matters|(customer|guest)\s+(satisfaction|feedback)\s+survey|csat"
     r"|(ticket|case|complaint|reference)\s*(id|no\.?|number|#)\s*[:#]?\s*\w*\d|your\s+(ticket|case|request|query)\s+"
     r"(has\s+been|is\s+being|was)\s+(created|registered|logged|received|raised)|out\s+of\s+(the\s+)?office"
-    r"|on\s+leave\s+(till|until|from))", re.I)
+    r"|on\s+leave\s+(till|until|from)"
+    # relaunch, owner 11 Dec 2026: these are always a machine, never a person's "yes"
+    r"|we\s+have\s+received\s+your\s+(request|message|e-?mail|mail|enquiry|inquiry|query)"
+    r"|thank(s|\s+you)\s+for\s+contacting|\b(ticket|request|case)\s*#\s*\d+|\[#\d+\])", re.I)
 AUTO_WEAK = re.compile(           # weak: a machine's usual words, but a polite person may write them too
     r"(thank\s+you\s+for\s+(writing|contacting|reaching\s+out|getting\s+in\s+touch|your\s+(e-?mail|mail|message|enquiry|"
     r"inquiry|query|request))|we\s+(have\s+)?received\s+your|(shall|will)\s+(get\s+back|revert|respond)\s+(to\s+you\s+)?"
@@ -120,6 +123,26 @@ def bounced_addresses(headers: dict, body: str, known: set[str]) -> set[str]:
             if e.lower() in known:
                 found.add(e.lower())
     return found
+
+
+# Why a message bounced (relaunch, owner 11 Dec 2026: 42 of 46 "bounces" of the India mailbox were Gmail blocking the
+# robot's own e-mail, not addresses that do not exist).
+BLOCKED = re.compile(r"(5\.7\.1|message\s+(was\s+)?blocked|blocked\s+(by|because)|has\s+been\s+blocked|"
+                     r"unsolicited|spam|policy\s+reasons?|reputation)", re.I)
+NOT_FOUND = re.compile(r"(5\.1\.[0-9]|address\s+not\s+found|does\s*n[o']?t\s+exist|no\s+such\s+(user|mailbox|account)|"
+                       r"user\s+unknown|unknown\s+(user|recipient)|recipient\s+(rejected|not\s+found|address\s+rejected)|"
+                       r"mailbox\s+(unavailable|not\s+found)|account\s+(is\s+)?disabled|invalid\s+recipient|"
+                       r"domain\s+not\s+found|couldn'?t\s+be\s+found)", re.I)
+
+
+def bounce_reason(text: str) -> str:
+    """blocked (the provider refused our message: 5.7.1, spam, policy) | not found (no such address) | other"""
+    t = text or ""
+    if BLOCKED.search(t):
+        return "blocked"
+    if NOT_FOUND.search(t):
+        return "not found"
+    return "other"
 
 
 def snippet(text: str, limit: int = 300) -> str:

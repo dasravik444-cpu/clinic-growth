@@ -48,6 +48,7 @@ WA_SENT = ("sent", "replied", "interested", "not_interested")
 WA_STALE_DAYS = 14
 NETWORK_RETRIES, NETWORK_RETRY_S = 3, 60
 MIN_HOURS_SAME_CLINIC = 20   # never two e-mails to one clinic closer than this
+AUTO_REPLY_SECONDS = 120     # a "reply" this soon after our e-mail was written by a machine (owner, 11 Dec 2026)
 EARLY_ON_THE_DAY = (24 - MIN_HOURS_SAME_CLINIC) * 3600   # a follow-up may go this much earlier in the day than the first
 # A shop that the map data files under a health category ("Springfit Mattress Store" as a dental clinic, 1 Dec 2026):
 # a shop word and no word of a practice in its name means it is not written to.
@@ -72,10 +73,42 @@ PRACTICE_WORDS_INTL = re.compile(PRACTICE_WORDS.pattern[:-3] + r"|associates|gro
                                  r"counsel\w*|psych\w*|md|dds|dmd|pc|pllc)\b", re.I)
 
 
+# Lead fit (relaunch, owner 11 Dec 2026): suppliers and distributors sell to clinics - skipped even when the name says
+# "dental" or "medical" ("ABC Dental Supplies", "XYZ Medical Distributors", a dental lab) - and chains have a head
+# office, not a doctor who decides.
+SUPPLIER_WORDS = re.compile(r"\b(supplies|suppl(?:y|iers?)|distribut(?:ors?|ion)|wholesalers?|wholesale|stockists?|"
+                            r"dealers?|depot|equipments?|instruments|medical devices?|pharmaceuticals?|"
+                            r"dental (?:lab|labs|laboratory|laboratories)|traders|trading)\b", re.I)
+CHAIN_WORDS = re.compile(r"\b(apollo|fortis|max (?:healthcare|hospital|lab)|manipal|narayana|medanta|aster|"
+                         r"clove dental|sabka dentist|dr\.? ?batra'?s?|kaya|vlcc|oliva|lenskart|titan eye|thyrocare|"
+                         r"lal ?path ?labs?|metropolis|agilus|srl diagnostics|redcliffe|healthians|practo|pharmeasy|"
+                         r"medplus|netmeds|cloudnine|motherhood|nova ivf|indira ivf|birla fertility|dr\.? agarwal'?s?|"
+                         r"sankara nethralaya|vasan eye|centre for sight|aspen dental|heartland dental|pacific dental|"
+                         r"western dental|smile brands|gentle dental|coast dental|castle dental|bright now|"
+                         r"affordable dentures|mydentist|bupa|portman|colosseum dental|specsavers|boots|vision express|"
+                         r"lenscrafters|pearle vision|america'?s best|visionworks|walgreens|cvs|minuteclinic|"
+                         r"one medical|carbon health|citymd|concentra|kaiser|labcorp|quest diagnostics|hand ?& ?stone|"
+                         r"massage envy|european wax|ideal image|laseraway|sono bello|the joint chiropractic|"
+                         r"ati physical therapy|athletico|select physical therapy)\b", re.I)
+
+
 def is_shop(name: str, country: str = "IN") -> bool:
+    if SUPPLIER_WORDS.search(name or "") or CHAIN_WORDS.search(name or ""):
+        return True
     if (country or "IN").upper() != "IN":
         return bool(SHOP_WORDS_INTL.search(name or "")) and not PRACTICE_WORDS_INTL.search(name or "")
     return bool(SHOP_WORDS.search(name or "")) and not PRACTICE_WORDS.search(name or "")
+
+
+# The inboxes every business has; a person's own address (dr.sen@, priya@) is read by someone who decides.
+ROLE_INBOX = re.compile(r"^(info|contact|contactus|hello|hi|admin|office|reception|frontdesk|front\.desk|enquir(?:y|ies)|"
+                        r"inquir(?:y|ies)|appointments?|bookings?|clinic|mail|email|care|team|general|query|queries)"
+                        r"([._+-].*|\d*)$", re.I)
+
+
+def prefer_person(addresses: list[str]) -> list[str]:
+    """The doctor's or manager's own address first, then the clinic's general inboxes (owner, 11 Dec 2026)."""
+    return sorted(addresses, key=lambda a: 1 if ROLE_INBOX.match(a.split("@", 1)[0]) else 0)
 
 
 @dataclass
@@ -423,11 +456,15 @@ class Engine:
                                         (now, ev.email))
                 self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status,error) "
                                         "VALUES(?,?,?,?,?,?,?,?)", (ev.email, t["lead_key"], t["mailbox"] or box.key,
-                                                                    t["step"], now, self._day(), "bounced", "bounce message"))
+                                                                    t["step"], now, self._day(), "bounced",
+                                                                    f"bounce: {ev.text or 'other'}"))
                 self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
                 self.stats["bounces"] += 1
                 self._set_status(lead, STATUS_BOUNCED)
             return
+        if t is not None and ev.reply_kind in ("positive", "other") and t["last_sent"] and \
+                0 <= (ev.at or now) - float(t["last_sent"]) < AUTO_REPLY_SECONDS:
+            ev.reply_kind = "auto"      # within 2 minutes of our e-mail: a machine (owner, 11 Dec 2026)
         if ev.reply_kind == "auto" or t is None or t["stage"] in ("replied", "opted_out") and ev.reply_kind == "other":
             return
         stage = "opted_out" if ev.reply_kind == "negative" else "replied"
@@ -636,12 +673,12 @@ class Engine:
             if not mine:
                 continue
             guessed_ok = e["include_unverified"] and rule != "published_role"
-            candidates = lead.emails + (lead.unverified_emails if guessed_ok else [])
+            candidates = prefer_person(lead.emails) + (lead.unverified_emails if guessed_ok else [])
             if e.get("confirm_open_data") and confirm.needs_check(lead):
                 check = self._site_check(lead)
                 if check is None:
                     continue            # no time left in this run to read its website: a later run does
-                candidates = confirm.addresses(lead, check)
+                candidates = prefer_person(confirm.addresses(lead, check))
                 if not candidates:
                     self.stats["held_unconfirmed"] += 1
                     continue            # held back: nothing shows the address still works
@@ -752,37 +789,16 @@ class Engine:
         row = self.store.one("SELECT COUNT(DISTINCT day) FROM sends WHERE mailbox=? AND status='sent'", (box_key,))
         return int(row[0] or 0) if row else 0
 
-    def _plain_first(self, box_key: str) -> bool:
-        """ATTACH_PDF is on, but this mailbox is too new to send attachments to strangers (attach_after_days)."""
-        e = self.o["email"]
-        return bool(e.get("attach_overview")) and self._sending_days(box_key) < int(e.get("attach_after_days") or 0)
-
-    def _texts_for(self, plain: bool) -> dict:
-        """The outreach config as the texts should see it: without the PDF, they offer it instead of saying it is
-        attached."""
-        return {**self.o, "email": {**self.o["email"], "attach_overview": False}} if plain else self.o
-
     def _compose(self, item: Item):
         box = self._box(item.box)
         name = (box.name if box else "") or self.o["sender"]["name"]
         addr = box.address if box else item.box
         if item.kind == "new":
-            plain = self._plain_first(box.key if box else item.box)
-            subject, body = T.first_email(item.lead, self._texts_for(plain), mailbox_name=name)
-            if plain:
-                attach = None
-            elif self.o["email"].get("attach_overview"):
-                # the overview of this lead's own edition: India's for India, the international one elsewhere
-                pdf = overview_pdf(self.o, item.lead.market)
-                if pdf is None:
-                    raise RuntimeError("ATTACH_PDF=yes but there is no overview PDF (cg pdf)")
-                attach = [(_pdf_name(self.o), pdf.read_bytes())]
-            else:
-                path = str(self.o["email"].get("attachment") or "")
-                path = Path(path) if not path or Path(path).is_absolute() else ROOT / path
-                attach = [(_pdf_name(self.o), path.read_bytes())] if str(path) and path.is_file() else None
-            msg = build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject, body=body,
-                                attachments=attach)
+            # No PDF on a first e-mail (relaunch, owner 11 Dec 2026: an attachment from an unknown sender is a strong
+            # spam signal; 714 e-mails had brought 0 replies). The PDF goes only to a clinic that says yes
+            # (_send_overview), whatever ATTACH_PDF says.
+            subject, body = T.first_email(item.lead, self.o, mailbox_name=name)
+            msg = build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject, body=body)
             if self.bcc:
                 msg["Bcc"] = self.bcc
             return msg
@@ -790,8 +806,7 @@ class Engine:
         ids = self.store.msgids(t)
         subject = t["subject"] if (t["subject"] or "").lower().startswith("re:") else f"Re: {t['subject']}"
         return build_message(sender_name=name, sender_addr=addr, to=item.email, subject=subject,
-                             body=T.follow_up(item.lead, self._texts_for(bool(self.store.get(f"plain:{item.email}"))),
-                                              item.step - 1, mailbox_name=name),
+                             body=T.follow_up(item.lead, self.o, item.step - 1, mailbox_name=name),
                              in_reply_to=ids[-1] if ids else "", references=ids)
 
     # ------------------------------------------------------------------ e-mail: sending
@@ -885,9 +900,6 @@ class Engine:
         msgid = res.msgid or msg["Message-ID"]
         fu = self.o["email"]["follow_up_days"]
         with self.store.tx():
-            if item.kind == "new" and self.o["email"].get("attach_overview") and \
-                    not any(part.get_filename() for part in msg.walk()):
-                self.store.set(f"plain:{addr}", 1)      # sent without the PDF: its follow-ups offer it
             self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,msgid,sent_at,day,status,error) "
                                     "VALUES(?,?,?,?,?,?,?,?,?)",
                                     (addr, lead.key, item.box, item.step, msgid, now, day, res.status,

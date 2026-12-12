@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from ..outreach.classify import bounced_addresses, classify_reply, is_bounce, new_text
+from ..outreach.classify import bounce_reason, bounced_addresses, classify_reply, is_bounce, new_text
 from ..settings import secrets_dir
 from .base import InboxEvent, Mailbox, SendResult
 
@@ -35,6 +35,16 @@ LIMIT_CODES = ("throttl", "toomanyrequests", "quotaexceeded", "exceededmessageli
 BLOCK_CODES = ("submissionblocked", "accountsuspend", "senddenied", "outboundspam", "accountdisabled", "blocked")
 INVALID_CODES = ("invalidrecipients", "recipientnotfound", "invalidrecipient")
 
+
+
+def _when(iso: str) -> float:
+    """Outlook's received time (ISO, e.g. 2026-12-11T09:30:00Z) as seconds; 0 when unreadable."""
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp() if iso else 0.0
+    except ValueError:
+        return 0.0
 
 class LoginNeeded(Exception):
     pass
@@ -222,8 +232,9 @@ class GraphMailbox(Mailbox):
             hits = bounced_addresses(h, body, known_emails)
             if not hits and thread_email:
                 hits = {thread_email}
-            return [InboxEvent("bounce", e, ref=ref) for e in sorted(hits)]
-        return [InboxEvent("reply", thread_email, classify_reply(subject, body, h), new_text(body), ref)]
+            return [InboxEvent("bounce", e, text=bounce_reason(body), ref=ref) for e in sorted(hits)]
+        return [InboxEvent("reply", thread_email, classify_reply(subject, body, h), new_text(body), ref,
+                           at=_when(m.get("receivedDateTime", "")))]
 
 
 def _iso(ts: float) -> str:

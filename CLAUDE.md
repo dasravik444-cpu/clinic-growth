@@ -62,25 +62,30 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
 - The world robot (`cgw`, owner 30 Nov 2026): sells ad campaigns too, so outside India it also searches med spas,
   therapy, chiropractic/acupuncture/massage, optometry/hearing, podiatry and urgent care
   (`config/shared/categories-intl.toml`, own wording in `templates.GROUPS`); 16 US and 8 UK cities; lead search twice a
-  day while no office of its countries is open (`robot.INTL_TIMES`); three e-mails on three days in a row
-  (`follow_up_days_intl = [1, 2]`), the first follow-up offering the ads. It writes a sign of life to the Sheet's
+  day while no office of its countries is open (`robot.INTL_TIMES`); three e-mails on days 0, 4 and 9
+  (`follow_up_days_intl = [4, 9]`, relaunch 11 Dec 2026), the last one offering the ads. It writes a sign of life to the Sheet's
   "Robot Health" tab every 10 minutes (`clinicreach/health.py`); `scripts/robot_watchdog.gs`, pasted once into the
   Sheet, e-mails the owner after 45 silent minutes (docs/WATCHDOG.md). The India robot has its own wider audience,
   follow-ups and the same sign of life (below).
-- First e-mails carry the overview PDF when ATTACH_PDF=yes in that robot's settings.txt (owner, 29 Nov 2026: "You
-  need to attach the PDF"): the lead's own edition via `overview_pdf()`, the owner's copy from `cg pdf` first, and
-  the texts then say it is attached and ask for a call (`cta_attached`). Default no. A new mailbox sends its first
-  e-mails without the PDF (offering it; follow-ups too) until it has sent on `attach_after_days` days (default 7,
-  settings ATTACH_AFTER_DAYS; owner, 1 Dec 2026: the new Gmail's test landed in spam). The India robot attaches from
-  day one (`attach_after_days_india = 0`; owner, 1 Dec 2026, adding the second India Gmail: "Make sure you attach the
-  PDF to this Gmail account"); `cg set ATTACH_AFTER_DAYS 7` gives it the wait too.
-- Every lead gets 3 e-mails (owner, 30 Nov 2026): the first, then follow-ups 1 and 2 days later (`follow_up_days =
-  [1, 2]`, settings FOLLOW_UP_DAYS overrides), never two to one clinic within 20 hours (`MIN_HOURS_SAME_CLINIC`). The
-  India robot also works Saturdays (`days_india`). 2 Dec 2026 (no follow-up had gone out in 4 days): first e-mails
-  leave room for the follow-ups due later that day (`Engine._keep_room_for_follow_ups`), a follow-up falls due 4 hours
-  earlier in the day than the first e-mail's time (`EARLY_ON_THE_DAY`), and after a provider's "daily limit" a mailbox
-  stays at 85% of what the provider allowed for a week, even under the warm-up's first step (`ramp.on_limit`; Gmail
-  stopped the new India account at 21-23 three days running).
+- The relaunch (owner, 11 Dec 2026, after 714 e-mails and 0 replies; reverses 29 Nov, 30 Nov and 1 Dec): both robots
+  send a first e-mail WITHOUT the PDF, under 90 words (`templates.FIRST_MAX_WORDS`, lint 90), one offer (`OFFER`, a
+  short own offer for labs and therapy), ending "Shall I send the 2-page overview?"; the PDF goes only to a clinic
+  that says yes (`_send_overview`); ATTACH_PDF and attach_after_days no longer attach anything. Three e-mails in all,
+  `follow_up_days` and `follow_up_days_intl = [4, 9]` (settings FOLLOW_UP_DAYS overrides): day 4 adds the missed-calls
+  sum, day 9 (the last note) the ads/website line. Lead fit: suppliers, distributors, dental labs and chains are skipped
+  (`engine.SUPPLIER_WORDS`, `CHAIN_WORDS` in `is_shop`), help@/support@/customerservice@/marketing@ never written to
+  (`verify.WRONG_DESK`), a person's own address before info@/contact@ (`prefer_person`). A reply is "positive" only
+  from a person: ticket numbers, "we have received your request", "thank you for contacting" (`classify.AUTO_TEXT`)
+  or an answer within 2 minutes of our e-mail (`AUTO_REPLY_SECONDS`) are automatic. The daily report splits bounces
+  into "blocked by Gmail (5.7.1)" and "address not found" (`classify.bounce_reason`, sends.error "bounce: ...") and
+  shows the 7-day reply rate against 5% (benchmark) and 10% (aim). Volume (limits, ramp, warm-up, brakes) is ON HOLD
+  until the owner decides: do not change it.
+- A clinic never gets two e-mails within 20 hours (`MIN_HOURS_SAME_CLINIC`). The India robot also works Saturdays
+  (`days_india`). 2 Dec 2026 (no follow-up had gone out in 4 days): first e-mails leave room for the follow-ups due
+  later that day (`Engine._keep_room_for_follow_ups`), a follow-up falls due 4 hours earlier in the day than the first
+  e-mail's time (`EARLY_ON_THE_DAY`), and after a provider's "daily limit" a mailbox stays at 85% of what the provider
+  allowed for a week, even under the warm-up's first step (`ramp.on_limit`; Gmail stopped the new India account at
+  21-23 three days running).
 - Addresses from open map data are checked on the clinic's own website before the first e-mail (owner, 2 Dec 2026,
   after 19 of 45 bounced; `clinicreach/outreach/confirm.py`): on the site -> sent; the site shows another address ->
   that one is used; otherwise held back unless it is on the clinic's own web domain. Each site is read once (kept 30
