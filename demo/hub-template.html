@@ -154,7 +154,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line);
     <div class="head">
       <span class="eyebrow">Demo 2 · what the robot sends</span>
       <h2>The e-mails clinics get from you</h2>
-      <p class="muted">The first e-mail, two follow-ups (3 and 7 days later), and the reply that goes out with the brochure when a clinic answers "yes". Your name, business and number come from <code>cg settings</code>. The clinic names here are invented; on the tablet <code>cg preview dental</code> shows the same.</p>
+      <p class="muted">The first e-mail (short, no attachment), two follow-ups (4 and 9 days later, each adding one new fact), and the reply that goes out with the brochure when a clinic answers "yes". Your name, business and number come from <code>cg settings</code>. The clinic names here are invented; on the tablet <code>cg preview dental</code> shows the same.</p>
     </div>
     <div class="tabs" id="mailtabs"></div>
     <div class="mails" id="mails"></div>
@@ -276,9 +276,9 @@ var LEADS = __LEADS__;
     tabs($("mailtabs"), DATA.clinic_mail.map(function (x) { return x.label; }), mailIdx, function (i) { mailIdx = i; showMails(); });
     var from = "From: Your Name (Aurenflow)  ·  To: " + m.business;
     $("mails").replaceChildren(
-      mail("Day 1 · first e-mail", from, m.subject, m.first),
+      mail("Day 0 · first e-mail, no attachment", from, m.subject, m.first),
       mail("Day 4 · follow-up 1 (only if no reply)", from, "Re: " + m.subject, m.f1),
-      mail("Day 8 · follow-up 2 (only if no reply)", from, "Re: " + m.subject, m.f2),
+      mail("Day 9 · follow-up 2, the last (only if no reply)", from, "Re: " + m.subject, m.f2),
       mail("When they reply \"yes\" · sent at once, brochure attached", from, "Re: " + m.subject, m.reply));
   }
   showMails();
