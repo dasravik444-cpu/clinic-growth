@@ -11,6 +11,7 @@
     hunt                  more e-mail hunting in cities searched before
     confirm               check the next clinics' e-mail addresses on their own websites (the robot: nightly)
     sheet                 the Google Sheet's ID and link
+    bounces               read-only: which Do Not Contact bounces were Gmail blocks (5.7.1), which bad addresses
     status                mailboxes (warm-up, pauses), leads per city, e-mails and replies
     report                e-mails per day, bounces, replies, and who is waiting for your answer
     resume                end a sending pause now
@@ -462,6 +463,49 @@ def cmd_hunt(a) -> int:
     return worst
 
 
+def cmd_bounces(_a) -> int:
+    """Read-only (owner, 12 Dec 2026): of this robot's Do Not Contact entries that came from a bounce, how many were
+    Gmail blocking our own e-mail (5.7.1) and how many real bad addresses, from the bounce notices still in each
+    mailbox. Changes nothing."""
+    from .mail import open_mailbox
+
+    settings = S.load()
+    store = open_store()
+    try:
+        dnc = {r["value"] for r in store.q("SELECT value FROM suppression WHERE kind='email' AND source='bounce'")}
+    finally:
+        store.close()
+    if not dnc:
+        print("No Do Not Contact entry of this robot came from a bounce.")
+        return 0
+    seen: dict[str, set[str]] = {}
+    for b in [b for b in S.mailboxes(settings) if not b.problem()]:
+        box = open_mailbox(b)
+        if not hasattr(box, "bounce_notices"):
+            print(f"  {b.address}: this kind of mailbox cannot be read for this check")
+            continue
+        try:
+            for addr, why in box.bounce_notices(dnc).items():
+                seen.setdefault(addr, set()).update(why)
+            print(f"  {b.address}: read")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  {b.address}: could not be read ({type(exc).__name__}: {str(exc)[:120]})")
+    only_blocked = sorted(a for a in dnc if seen.get(a) == {"blocked"})
+    not_found = sorted(a for a in dnc if "not found" in seen.get(a, set()))
+    unclear = sorted(a for a in dnc if a in seen and a not in only_blocked and a not in not_found)
+    missing = sorted(a for a in dnc if a not in seen)
+    print(f"\nDo Not Contact entries from bounces: {len(dnc)}")
+    print(f"  Gmail blocked our e-mail (5.7.1), nothing says the address is bad: {len(only_blocked)}")
+    print(f"  address not found (real bad address): {len(not_found)}")
+    print(f"  other / unclear notice: {len(unclear)}")
+    print(f"  no bounce notice left in the mailbox to tell: {len(missing)}")
+    if only_blocked:
+        print("\nThe Gmail-blocked ones (nothing has been changed):")
+        for a in only_blocked:
+            print(f"  {a}")
+    return 0
+
+
 def cmd_sheet(_a) -> int:
     """The Google Sheet's ID and link (for opening it in Chrome, e.g. to set up the script in docs/WATCHDOG.md)."""
     sid = str(S.load().get("WR_SHEET_ID") or "").strip()
@@ -560,7 +604,8 @@ def status_text(now: float | None = None) -> str:
             due = store.scalar("SELECT COUNT(*) FROM threads WHERE stage='active' AND next_due<=?", (now,), 0)
             lines += ["", f"E-mails so far: {total} businesses written to, {fu} follow-ups sent, {due} follow-up(s) due now",
                       f"  waiting for a reply {t.get('active', 0)}, no reply after all follow-ups "
-                      f"{t.get('completed', 0) + t.get('no_reply', 0)}, bounced {t.get('bounced', 0)}",
+                      f"{t.get('completed', 0) + t.get('no_reply', 0)}, bounced {t.get('bounced', 0)}, "
+                      f"held (Gmail blocked our e-mail) {t.get('held', 0)}",
                       f"  replies: interested {r.get('positive', 0)}, other {r.get('other', 0)}, not interested "
                       f"{r.get('negative', 0)}   ( cg report  lists them)"]
             wa = store.scalar("SELECT COUNT(*) FROM wa WHERE result=''", (), 0)
@@ -1118,6 +1163,7 @@ def build_parser() -> argparse.ArgumentParser:
     hu = sub.add_parser("hunt", help="more e-mail hunting in cities searched before")
     hu.add_argument("--minutes", type=float, default=45.0)
     sub.add_parser("sheet", help="the Google Sheet's ID and link")
+    sub.add_parser("bounces", help="read-only: which Do Not Contact bounces were Gmail blocks, which bad addresses")
     cf = sub.add_parser("confirm", help="check the next clinics' addresses on their own websites (sends nothing)")
     cf.add_argument("--minutes", type=float, default=30.0)
     sub.add_parser("status", help="mailboxes, leads, e-mails and replies")
@@ -1180,7 +1226,7 @@ def main(argv=None) -> int:
 
         return robot.main(a.rest)
     run = {"check": cmd_check, "preview": cmd_preview, "emails": cmd_emails, "test": cmd_test, "leads": cmd_leads,
-           "hunt": cmd_hunt, "confirm": cmd_confirm, "sheet": cmd_sheet, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
+           "hunt": cmd_hunt, "confirm": cmd_confirm, "sheet": cmd_sheet, "bounces": cmd_bounces, "status": cmd_status, "report": cmd_report, "resume": cmd_resume,
            "outlook-login": cmd_outlook_login, "dns": cmd_dns, "whatsapp": cmd_whatsapp, "brochure": cmd_brochure,
            "pdf": cmd_pdf, "clinic": cmd_clinic, "digest": cmd_digest,
            "import": cmd_import, "research": cmd_research, "set": cmd_set}[a.cmd]

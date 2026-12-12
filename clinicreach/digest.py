@@ -71,6 +71,7 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
     all_time = numbers(store, 0, now)
     written = store.q("SELECT COUNT(*) AS n FROM threads")[0]["n"]
     waiting = store.q("SELECT COUNT(*) AS n FROM threads WHERE stage='active' AND next_due IS NOT NULL")[0]["n"]
+    held = store.q("SELECT COUNT(*) AS n FROM threads WHERE stage='held'")[0]["n"]
 
     def pct(a: int, b: int) -> str:
         return f" ({100 * a / b:.0f}%)" if b else ""
@@ -111,7 +112,9 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
               f"  clinics written to {written}, e-mails sent {all_time['sent']}, replies {all_time['replies']} "
               f"(interested {all_time['positive']}, not interested {all_time['negative']}), "
               f"bounced {all_time['bounced'] + all_time['refused']}",
-              f"  clinics with a follow-up still to come: {waiting}", ""]
+              f"  clinics with a follow-up still to come: {waiting}",
+              f"  clinics held because Gmail blocked our e-mail (not on Do Not Contact, not written to again for now): "
+              f"{held}", ""]
     if n["positive"] or n["other"]:
         lines.append("Answer the clinics that replied today, from the mailbox they wrote to (the Replies tab in the "
                      "Google Sheet lists them).")

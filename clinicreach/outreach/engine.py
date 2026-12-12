@@ -30,9 +30,9 @@ from ..mail.verify import Verifier
 from ..settings import ROOT
 from . import confirm, ramp
 from . import templates as T
-from .classify import snippet, wants_overview
+from .classify import bounce_reason, snippet, wants_overview
 from .config import DAY_NAMES, minutes
-from .leads import (FREE_MAIL, STATUS_BOUNCED, STATUS_DONE, STATUS_EMAILED, STATUS_FOLLOWUP, STATUS_INTERESTED,
+from .leads import (FREE_MAIL, STATUS_BOUNCED, STATUS_HELD, STATUS_DONE, STATUS_EMAILED, STATUS_FOLLOWUP, STATUS_INTERESTED,
                     STATUS_OPTED_OUT, STATUS_REPLIED, STATUS_SKIPPED, STATUS_WHATSAPP, Lead, email_domain, read_leads)
 from .sheet import OutreachSheet
 from .whatsapp import REASONS, result_code, wa_link
@@ -451,16 +451,19 @@ class Engine:
         t = self.store.thread(ev.email)
         lead = self.by_key.get(t["lead_key"]) if t else None
         if ev.kind == "bounce":
-            if t and t["stage"] != "bounced":
+            if t and t["stage"] not in ("bounced", "held"):
                 self.store.conn.execute("UPDATE threads SET stage='bounced', next_due=NULL, updated_at=? WHERE email=?",
                                         (now, ev.email))
                 self.store.conn.execute("INSERT INTO sends(email,lead_key,mailbox,step,sent_at,day,status,error) "
                                         "VALUES(?,?,?,?,?,?,?,?)", (ev.email, t["lead_key"], t["mailbox"] or box.key,
                                                                     t["step"], now, self._day(), "bounced",
                                                                     f"bounce: {ev.text or 'other'}"))
-                self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
                 self.stats["bounces"] += 1
-                self._set_status(lead, STATUS_BOUNCED)
+                if ev.text == "blocked":
+                    self._hold(ev.email, lead, now)
+                else:
+                    self.store.suppress(ev.email, "email", "bounced (address does not exist)", "bounce")
+                    self._set_status(lead, STATUS_BOUNCED)
             return
         if t is not None and ev.reply_kind in ("positive", "other") and t["last_sent"] and \
                 0 <= (ev.at or now) - float(t["last_sent"]) < AUTO_REPLY_SECONDS:
@@ -763,6 +766,14 @@ class Engine:
         return 0, {"read": done["sites_read"], "waiting": max(0, len(todo) - done["sites_read"]),
                    "results": confirm.counts(self.store)}
 
+    def _hold(self, addr: str, lead, now: float) -> None:
+        """Gmail refused our own e-mail (5.7.1): not a bad address, so not on Do Not Contact; the clinic is held - no
+        more e-mails for now - and counted in the morning summary (owner, 12 Dec 2026). The bounce still counts for
+        the mailbox's brakes, as before."""
+        self.store.conn.execute("UPDATE threads SET stage='held', next_due=NULL, updated_at=? WHERE email=?", (now, addr))
+        self.stats["held_blocked"] = self.stats.get("held_blocked", 0) + 1
+        self._set_status(lead, STATUS_HELD)
+
     def _keep_room_for_follow_ups(self, left: dict, quotas: dict, now: float) -> None:
         """First e-mails take only what today's limit has left after the follow-ups that come due later today (owner,
         30 Nov 2026: every clinic gets its three e-mails; 2 Dec 2026: no follow-up had gone out, the first e-mails of
@@ -905,7 +916,9 @@ class Engine:
                                     (addr, lead.key, item.box, item.step, msgid, now, day, res.status,
                                      res.detail[:300] if res.status != "sent" else None))
             if res.status == "invalid":
-                self.store.suppress(addr, "email", f"rejected by the mail server ({res.code})", "bounce")
+                blocked = bounce_reason(res.detail or "") == "blocked"
+                if not blocked:
+                    self.store.suppress(addr, "email", f"rejected by the mail server ({res.code})", "bounce")
                 if item.thread is None:
                     self.store.conn.execute(
                         "INSERT INTO threads(email,lead_key,lead_id,business,domain,market,mailbox,stage,step,updated_at) "
@@ -915,7 +928,10 @@ class Engine:
                     self.store.conn.execute("UPDATE threads SET stage='bounced', next_due=NULL, updated_at=? WHERE email=?",
                                             (now, addr))
                 self.stats["bounces"] += 1
-                self._set_status(lead, STATUS_BOUNCED)
+                if blocked:
+                    self._hold(addr, lead, now)
+                else:
+                    self._set_status(lead, STATUS_BOUNCED)
                 return
             if item.thread is None:
                 # on the plan's day, from 20 hours after this e-mail: a first e-mail of the afternoon has its

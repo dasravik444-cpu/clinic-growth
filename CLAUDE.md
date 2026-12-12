@@ -78,7 +78,11 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   from a person: ticket numbers, "we have received your request", "thank you for contacting" (`classify.AUTO_TEXT`)
   or an answer within 2 minutes of our e-mail (`AUTO_REPLY_SECONDS`) are automatic. The daily report splits bounces
   into "blocked by Gmail (5.7.1)" and "address not found" (`classify.bounce_reason`, sends.error "bounce: ...") and
-  shows the 7-day reply rate against 5% (benchmark) and 10% (aim). Volume (limits, ramp, warm-up, brakes) is ON HOLD
+  shows the 7-day reply rate against 5% (benchmark) and 10% (aim). A Gmail block (5.7.1) no longer puts the clinic on
+  Do Not Contact (owner, 12 Dec 2026): the thread is "held" (`Engine._hold`, Sheet status STATUS_HELD), never written
+  to again for now, counted in the morning summary; a real bad address (5.1.1) still goes to Do Not Contact. Both still
+  count for the brakes. `cg bounces` (read-only) counts which existing Do Not Contact entries were Gmail blocks; nothing
+  is taken off the list without the owner's decision. Volume (limits, ramp, warm-up, brakes) is ON HOLD
   until the owner decides: do not change it.
 - A clinic never gets two e-mails within 20 hours (`MIN_HOURS_SAME_CLINIC`). The India robot also works Saturdays
   (`days_india`). 2 Dec 2026 (no follow-up had gone out in 4 days): first e-mails leave room for the follow-ups due

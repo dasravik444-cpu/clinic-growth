@@ -717,3 +717,33 @@ def test_the_daily_report_tells_gmail_blocks_from_missing_addresses_and_shows_th
     subject, body = digest.build(store, {"ROBOT": "india"}, now=now)
     assert "blocked by Gmail (5.7.1): 1" in body and "address not found:  2" in body and "other / unknown:    1" in body
     assert "Reply rate, last 7 days: 1 replies to 4 first e-mails = 25.0% (benchmark 5%, aim 10%" in body
+
+
+def test_a_gmail_block_holds_the_clinic_and_keeps_it_off_do_not_contact(tmp_path):
+    """Owner, 12 Dec 2026: when Gmail blocks our own e-mail (5.7.1) the clinic is not put on Do Not Contact as "address
+    does not exist"; it is held - no more e-mails for now - and counted in the morning summary. A real bad address
+    (5.1.1) goes to Do Not Contact as before; both still count as bounces for the brakes."""
+    from clinicreach import digest
+
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    leads = make_leads(2)
+    o = outreach_config(email={"follow_up_days": [1, 2]})
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=2).run()
+    blocked, bad = "owner1@ausbiz1.com", "owner2@ausbiz2.com"
+    mb.inbox += [InboxEvent("bounce", blocked, text="blocked"), InboxEvent("bounce", bad, text="not found"),
+                 InboxEvent("bounce", blocked, text="blocked")]                     # a second notice changes nothing
+    clock.sleep(3600)
+    engine(store, clock, [box(1)], {mb.address: mb}, leads=leads, o=o, max_emails=0).run()
+    sup = store.suppressed_values()
+    assert bad in sup and blocked not in sup
+    assert store.thread(blocked)["stage"] == "held" and store.thread(bad)["stage"] == "bounced"
+    assert [ld.status for ld in leads] == ["Held - Gmail blocked our e-mail", "Email bounced"]
+    assert store.scalar("SELECT COUNT(*) FROM sends WHERE status='bounced'") == 2       # brakes see both, once each
+    clock.sleep(2 * 86400)                                                            # held: no follow-up ever
+    before = len(mb.sent)
+    run_day(store, clock, [box(1)], {mb.address: mb}, "2026-11-13", leads=leads, o=o)
+    assert not [m for _, m in mb.sent[before:] if str(m["To"]) == blocked]
+    body = digest.build(store, {"ROBOT": "india"}, now=clock.now())[1]
+    assert "clinics held because Gmail blocked our e-mail (not on Do Not Contact, not written to again for now): 1" in body

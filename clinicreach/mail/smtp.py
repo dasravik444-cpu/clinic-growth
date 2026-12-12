@@ -138,6 +138,36 @@ class SmtpMailbox(Mailbox):
             self.smtp = None
 
     # ------------------------------------------------------------------ reading
+    def bounce_notices(self, known: set[str], limit: int = 1000) -> dict[str, set[str]]:
+        """Read-only: every bounce notice still in the inbox, as {our recipient: {blocked | not found | other}}
+        (cg bounces, owner 12 Dec 2026: which Do Not Contact entries were Gmail blocking us, not bad addresses)."""
+        from ..outreach.classify import bounce_reason, bounced_addresses
+
+        out: dict[str, set[str]] = {}
+        m = self.imap_factory()
+        try:
+            m.login(self.address, self.password)
+            if m.select("INBOX", readonly=True)[0] != "OK":
+                raise imaplib.IMAP4.error("cannot open INBOX")
+            uids: set[int] = set()
+            for who in ("mailer-daemon", "postmaster"):
+                typ, data = m.uid("SEARCH", None, f'FROM "{who}"')
+                uids |= {int(x) for x in (data[0] or b"").split()} if typ == "OK" and data else set()
+            for uid in sorted(uids)[-limit:]:
+                typ, data = m.uid("FETCH", str(uid), "(BODY.PEEK[])")
+                raw = next((x[1] for x in data or [] if isinstance(x, tuple)), b"")
+                msg = email.message_from_bytes(raw, policy=policy.default)
+                body = message_text(msg)
+                h = {k.lower(): str(v) for k, v in msg.items()}
+                for addr in bounced_addresses(h, body, known):
+                    out.setdefault(addr, set()).add(bounce_reason(body))
+        finally:
+            try:
+                m.logout()
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+
     def scan(self, *, known_emails: set[str], known_msgids: dict[str, str], cursor: dict,
              max_messages: int = 400) -> tuple[list[InboxEvent], dict]:
         last_uid, uidvalidity = cursor.get("uid"), cursor.get("validity")

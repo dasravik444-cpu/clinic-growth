@@ -37,9 +37,12 @@ STATUS_DONE = "Emailed - no reply"
 STATUS_OPTED_IN = "Opted in"            # typed by the owner: the business asked to hear from us
 STATUS_WHATSAPP = "WhatsApp sent"
 STATUS_SKIPPED = "No usable e-mail"
+# Gmail refused our own e-mail (5.7.1, "Message blocked"): the address is not known to be bad, so the clinic is not put
+# on Do Not Contact; it is held - not written to again for now (owner, 12 Dec 2026).
+STATUS_HELD = "Held - Gmail blocked our e-mail"
 SYSTEM_STATUSES = {"", "new", STATUS_EMAILED.lower(), STATUS_REPLIED.lower(), STATUS_INTERESTED.lower(),
                    STATUS_OPTED_OUT.lower(), STATUS_BOUNCED.lower(), STATUS_DONE.lower(), STATUS_OPTED_IN.lower(),
-                   STATUS_WHATSAPP.lower(), STATUS_SKIPPED.lower()} | \
+                   STATUS_WHATSAPP.lower(), STATUS_SKIPPED.lower(), STATUS_HELD.lower()} | \
                   {STATUS_FOLLOWUP.format(n=n).lower() for n in range(1, 6)}
 FRESH = ("", "new", STATUS_OPTED_IN.lower())       # never contacted
 

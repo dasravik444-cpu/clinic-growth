@@ -513,3 +513,26 @@ def test_the_relaunch_e_mails_are_short_with_one_offer_no_pdf_and_end_with_the_o
                 for fu in (fu1, fu2):
                     assert words(body_without_footer(fu, footer)) < 90 and not lint(subject, fu, footer=footer,
                                                                                     follow_up=True)
+
+
+def test_cg_bounces_tells_gmail_blocks_from_bad_addresses_and_changes_nothing():
+    """Owner, 12 Dec 2026: count the Do Not Contact entries that were Gmail blocking us (5.7.1), not bad addresses."""
+    msgs = {
+        1: raw("Mail Delivery Subsystem <mailer-daemon@googlemail.com>", "Delivery Status Notification (Failure)",
+               "Message blocked. Your message to blocked@clinic.example has been blocked. 550 5.7.1",
+               X_Failed_Recipients="blocked@clinic.example"),
+        2: raw("Mail Delivery Subsystem <mailer-daemon@googlemail.com>", "Delivery Status Notification (Failure)",
+               "Address not found: gone@clinic.example does not exist. 550 5.1.1", X_Failed_Recipients="gone@clinic.example"),
+        3: raw("Dana <owner@clinic.example>", "Re: hello", "Yes please"),
+    }
+
+    class SearchIMAP(FakeIMAP):
+        def uid(self, command, *args):
+            if command == "SEARCH":
+                who = args[1].split('"')[1]
+                return "OK", [" ".join(str(u) for u, m in self.messages.items() if who.encode() in m.lower()).encode()]
+            return super().uid(command, *args)
+
+    mb = SmtpMailbox("me@gmail.com", "x", imap_factory=lambda: SearchIMAP(msgs))
+    got = mb.bounce_notices({"blocked@clinic.example", "gone@clinic.example", "never@clinic.example"})
+    assert got == {"blocked@clinic.example": {"blocked"}, "gone@clinic.example": {"not found"}}
