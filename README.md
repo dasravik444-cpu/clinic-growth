@@ -1,8 +1,37 @@
 # Clinic Growth
 
-Front-desk and follow-up automation for doctors' clinics and dental clinics, and
-the lead finder to sell it. Separate from WorldReach, Plant Parlour and the
-agency projects; it shares no data with them.
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+Open-source front-desk and follow-up automation for small doctors' and dental
+clinics. Most small clinics in India still run their front desk on phone calls
+and paper. Clinic Growth gives them an AI receptionist that books appointments
+in English, Hindi or Bengali, an appointment diary, reminders, doctor-advised
+follow-ups and a daily sheet for the doctor. It also includes the lead finder
+used to reach clinics, built only on open map data.
+
+**About 220 automated tests** (212 Python, 10 for the demo) · MIT licensed ·
+contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Quick start
+
+Try the demo in a browser, no install needed:
+
+```bash
+git clone https://github.com/dasravik444-cpu/clinic-growth
+cd clinic-growth/demo
+python3 -m http.server 8000     # then open http://localhost:8000
+```
+
+Run the tests:
+
+```bash
+node --test demo/engine.test.js       # the demo's logic (Node 18+)
+pip install -r requirements.txt
+python3 -m pytest -q                  # everything else
+```
+
+## What is inside
+
 
 | Part | What it is | State |
 |---|---|---|
@@ -110,6 +139,8 @@ and surname both match, `weak` on surname and initial. Two doctors can share a
 name, so confirm each one before contact.
 
 ## Never in git
+
+Clinic Growth is separate from the owner's other projects and shares no data with them.
 
 This repository is public. Lead data, rosters, patient data, keys and settings
 stay out of it (`.gitignore`).
