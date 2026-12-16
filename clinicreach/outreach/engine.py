@@ -30,6 +30,7 @@ from ..mail.verify import Verifier
 from ..settings import ROOT
 from . import confirm, ramp
 from . import templates as T
+from . import localai
 from .classify import bounce_reason, snippet, wants_overview
 from .config import DAY_NAMES, minutes
 from .leads import (FREE_MAIL, STATUS_BOUNCED, STATUS_HELD, STATUS_DONE, STATUS_EMAILED, STATUS_FOLLOWUP, STATUS_INTERESTED,
@@ -40,6 +41,10 @@ from .whatsapp import REASONS, result_code, wa_link
 log = get_logger("outreach")
 PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
 REPLY_LABEL = {"positive": "Interested", "negative": "Not interested", "other": "Replied"}
+# The laptop's AI (localai.py): what we sell and what a suggested reply must never say.
+AI_OFFER = 'for clinics: ad campaigns that bring patient enquiries, and automations such as a front desk that answers missed calls and enquiries'
+AI_RULES = 'Never make a medical claim, never offer reviews or ratings, never quote a price and never promise results.'
+
 NEXT_STEP = {"positive": "Answer today: offer a 15-minute call (the overview went out by itself if marked so)",
              "negative": "Removed - they will not be contacted again",
              "other": "Read the reply and answer it yourself"}
@@ -1147,6 +1152,20 @@ class Engine:
             if code in self.markets:
                 sheet.set_lead_statuses(self.markets[code].leads_tab, statuses)
 
+    def _ai_help(self, r) -> str:
+        """The laptop's AI (localai.py, off on the tablet): how a person's reply reads and a reply the owner could
+        send, added under it in the alert e-mail. It never changes what the robot decided; "" when it is off."""
+        if r.get("kind") not in ("positive", "other") or not localai.enabled():
+            return ""
+        s = self.o.get("sender") or {}
+        try:
+            h = localai.reply_help(business=str(r.get("business") or ""), their_text=str(r.get("text") or ""),
+                                   our_business=str(s.get("business") or ""), sender_name=str(s.get("name") or ""),
+                                   offer=AI_OFFER, rules=AI_RULES)
+        except Exception:  # noqa: BLE001 - the AI must never stop an e-mail run
+            return ""
+        return ("\n" + localai.describe(h)) if h else ""
+
     def _notify_owner(self) -> None:
         """One e-mail to the owner when a person answered or a mailbox stopped: these need them today."""
         hot = [r for r in self.new_replies if r["kind"] in ("positive", "other")]
@@ -1160,7 +1179,8 @@ class Engine:
             lines.append(f"- {r['business']} ({r['email']}) - {REPLY_LABEL.get(r['kind'])}, answered to {r['box']}\n"
                          f"  Phone: {display_phone(nums[0]) if nums else 'not listed'}\n"
                          f"  They wrote: {snippet(r['text'], 400)}"
-                         + ("\n  The overview PDF went back to them automatically." if r["overview"] else ""))
+                         + ("\n  The overview PDF went back to them automatically." if r["overview"] else "")
+                         + self._ai_help(r))
         body = ""
         if lines:
             body += ("New replies from businesses. Answer them today, from the mailbox they wrote to: a reply within "

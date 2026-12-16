@@ -328,6 +328,22 @@ def do_update() -> tuple[str, bool]:
     return f"failed: version {new} did not start cleanly - kept {old}", False
 
 
+def on_laptop() -> bool:
+    """The robot runs on the laptop (laptop/install.sh sets ROBOT_HOST=laptop), not in Termux on the tablet."""
+    return os.environ.get("ROBOT_HOST", "").strip().lower() == "laptop"
+
+
+def device() -> str:
+    return "laptop" if on_laptop() else "tablet"
+
+
+def backup_dirs() -> list[Path]:
+    """The daily backup's two places: the tablet's Documents folder (on the laptop: ROBOT_BACKUP_DIR, a folder on
+    Windows' own disk, so a copy survives anything that happens to Ubuntu) and the robot's own data/backups."""
+    extra = os.environ.get("ROBOT_BACKUP_DIR", "").strip()
+    return [Path(extra) if extra else Path("/sdcard/Documents/clinicreach-backup"), data() / "backups"]
+
+
 def do_backup(now: float) -> str:
     src = data() / "outreach.sqlite"
     if not src.exists():
@@ -336,7 +352,7 @@ def do_backup(now: float) -> str:
 
     stamp = datetime.fromtimestamp(now).strftime("%Y-%m-%d")
     done = []
-    for folder in (Path("/sdcard/Documents/clinicreach-backup"), data() / "backups"):
+    for folder in backup_dirs():
         try:
             folder.mkdir(parents=True, exist_ok=True)
             dest = folder / f"outreach-{stamp}.sqlite"
@@ -346,8 +362,8 @@ def do_backup(now: float) -> str:
             finally:
                 store.close()
             settings_file = ROOT / "settings.txt"
-            if settings_file.exists() and folder.parts[1:2] != ("sdcard",):
-                shutil.copyfile(settings_file, folder / "settings.txt")     # only inside Termux: it holds passwords
+            if settings_file.exists() and folder == data() / "backups":
+                shutil.copyfile(settings_file, folder / "settings.txt")     # only the robot's own folder: passwords
             for old in sorted(folder.glob("outreach-*.sqlite"))[:-KEEP_BACKUPS]:
                 old.unlink(missing_ok=True)
             done.append(str(folder))
@@ -431,10 +447,10 @@ def check_failures(job: Job, result: str, st: dict, settings: dict, http=_http, 
         why = ("WHY: too many e-mails bounced, so the robot paused this mailbox for 12 hours to protect it. It carries on "
                "by itself; the addresses that bounced are never written to again.\n\n")
     elif "no internet" in result:
-        why = "WHY: the tablet had no internet. The robot carries on by itself when it is back.\n\n"
+        why = f"WHY: the {device()} had no internet. The robot carries on by itself when it is back.\n\n"
     body = (f"Clinic Growth: the {job.title} of {who} did not work {j['fails']} times in a row.\n\n{why}"
-            f"Last result: {result}\n\nOn the tablet, type:\n  {'cgw' if S.robot(settings) == 'intl' else 'cg'} status\n"
-            f"  {'cgw' if S.robot(settings) == 'intl' else 'cg'} log\nto see why. If it is the internet or Termux, the robot "
+            f"Last result: {result}\n\nOn the {device()}, type:\n  {'cgw' if S.robot(settings) == 'intl' else 'cg'} status\n"
+            f"  {'cgw' if S.robot(settings) == 'intl' else 'cg'} log\nto see why. If it is the internet or {'the laptop' if on_laptop() else 'Termux'}, the robot "
             "carries on by itself once they are back.\n\nThe end of the log:\n" + "\n".join(lines))
     url = str(settings.get("HEALTHCHECK_URL") or "").strip()
     if url:

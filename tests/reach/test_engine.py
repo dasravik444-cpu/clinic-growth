@@ -747,3 +747,42 @@ def test_a_gmail_block_holds_the_clinic_and_keeps_it_off_do_not_contact(tmp_path
     assert not [m for _, m in mb.sent[before:] if str(m["To"]) == blocked]
     body = digest.build(store, {"ROBOT": "india"}, now=clock.now())[1]
     assert "clinics held because Gmail blocked our e-mail (not on Do Not Contact, not written to again for now): 1" in body
+def test_the_laptops_ai_adds_a_suggested_answer_to_the_owners_alert_and_changes_nothing_else(tmp_path, monkeypatch):
+    from clinicreach.outreach import localai
+
+    asked = []
+
+    def fake_help(**kw):
+        asked.append(kw)
+        return {"reads_as": "question", "summary": "They ask about prices.", "suggested": "Hi, happy to explain.\n\nRavik"}
+
+    monkeypatch.setattr(localai, "enabled", lambda: True)
+    monkeypatch.setattr(localai, "reply_help", fake_help)
+    client, session = sheet({"Leads US": [lead_row(1)]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, client=client, max_emails=1).run()
+    mb.inbox.append(InboxEvent("reply", "owner1@business1.com", "positive", "Do you have prices?"))
+    clock.sleep(3600)
+    code, summary = engine(store, clock, [box(1)], {mb.address: mb}, client=client, max_emails=0).run()
+    assert summary["positive"] == 1                                   # the robot's own decision stands
+    alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
+    text = body_text(alert[0])
+    assert "The laptop's AI reads this as: asks a question - They ask about prices." in text
+    assert "Hi, happy to explain." in text
+    assert asked[0]["their_text"] == "Do you have prices?" and "medical claim" in asked[0]["rules"]
+
+
+def test_without_the_laptops_ai_the_alert_is_as_before(tmp_path, monkeypatch):
+    monkeypatch.delenv("LOCAL_AI_URL", raising=False)
+    client, session = sheet({"Leads US": [lead_row(1)]})
+    clock = Clock()
+    mb = FakeMailbox("sender1@gmail.com", clock=clock)
+    store = Store(str(tmp_path / "o.sqlite"))
+    engine(store, clock, [box(1)], {mb.address: mb}, client=client, max_emails=1).run()
+    mb.inbox.append(InboxEvent("reply", "owner1@business1.com", "positive", "Do you have prices?"))
+    clock.sleep(3600)
+    engine(store, clock, [box(1)], {mb.address: mb}, client=client, max_emails=0).run()
+    alert = [m for _, m in mb.sent if str(m["To"]) == "owner@example.org"]
+    assert "laptop" not in body_text(alert[0])

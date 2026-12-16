@@ -12,6 +12,7 @@ sends one now; --print only shows it). The numbers come from the robot's own mem
 """
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime
 
@@ -119,7 +120,8 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
         lines.append("Answer the clinics that replied today, from the mailbox they wrote to (the Replies tab in the "
                      "Google Sheet lists them).")
     elif n["sent"] == 0:
-        lines.append(f"Nothing was sent {'yesterday' if previous_day else 'in 24 hours'}. If that is unexpected, on the tablet type:  "
+        lines.append(f"Nothing was sent {'yesterday' if previous_day else 'in 24 hours'}. If that is unexpected, on the "
+                     f"{'laptop' if os.environ.get('ROBOT_HOST', '').strip().lower() == 'laptop' else 'tablet'} type:  "
                      f"{'cgw' if intl else 'cg'} status")
     lines += ["", "Inbox or spam cannot be counted (that would need a tracking pixel, which itself sends e-mails "
               "to spam). Delivered = accepted by the clinic's mail server and not bounced."]
