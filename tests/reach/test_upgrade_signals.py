@@ -18,7 +18,7 @@ from clinicreach.outreach import templates as T
 from clinicreach.outreach.leads import Lead
 from clinicreach.outreach.store import Store
 
-KINDS = ["dental", "skin", "eye", "fertility_women", "ortho_physio", "doctor", "clinic", "aesthetic_wellness",
+KINDS = ["diagnostics", "mind", "ayush", "speech", "dental", "skin", "eye", "fertility_women", "ortho_physio", "doctor", "clinic", "aesthetic_wellness",
          "mental_health", "holistic", "vision_hearing", "specialist_therapy", "urgent_care"]
 SIGNALS = ["", "No online booking seen on website\nNo chat seen on website", "Online booking on website",
            "Runs Google Ads\nNo chat seen on website"]
@@ -38,7 +38,7 @@ def test_offer_follows_the_website():
     assert T.offer_for(lead("mental_health", "Online booking on website"), o) == ""            # no recalls for therapy
     assert T.offer_for(lead(signals="Runs Google Ads\nNo chat seen on website"), o) == "speed"
     assert T.offer_for(lead(website="", email="brightsmile@gmail.com"), o) == "website"
-    assert T.offer_for(lead(signals="No online booking seen on website", country="IN"), o) == ""  # India unchanged
+    assert T.offer_for(lead(signals="No online booking seen on website", country="IN"), o) == "receptionist"
     assert T.offer_name(lead(), o) == "receptionist"
     off = outreach_config(email={**C.DEFAULTS["email"], "signal_offers": False})
     assert T.offer_for(lead(signals="Online booking on website"), off) == ""
@@ -55,7 +55,7 @@ def test_the_first_line_says_only_what_was_seen():
         assert "online" not in first_par and "website" not in first_par, body
 
 
-@pytest.mark.parametrize("country", ["US", "GB", "CA", "IE", "AU"])
+@pytest.mark.parametrize("country", ["US", "GB", "CA", "IE", "AU", "IN"])
 @pytest.mark.parametrize("kind", KINDS)
 def test_every_new_email_passes_the_checks(country, kind):
     o = outreach_config()
@@ -73,6 +73,8 @@ def test_every_new_email_passes_the_checks(country, kind):
                     assert "{" not in text and "{" not in subject
                     assert not re.search(r"\b(review request|reviews|ratings?|stars?)\b", low), text
                     assert not re.search(r"\b(guarantee\w*|cures?|heals?)\b", low), text
+                    if country == "IN":
+                        assert "google" not in low, text
                     if i:
                         assert not lint(subject, text, footer=ctx["footer"], follow_up=True)
 

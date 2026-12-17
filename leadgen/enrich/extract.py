@@ -292,7 +292,7 @@ TOOL_TAGS = [
         r"checkfront\.com|fareharbor\.com|peek\.com/|rezdy\.com|cloudbeds\.com|littlehotelier\.com|"
         r"siteminder\.com|booking-engine|tablein\.com|resdiary\.com|quandoo\.|"
         r"zocdoc\.com|nexhealth\.com|localmed\.com|opencare\.com|doctolib\.|healthengine\.com\.au|hotdoc\.com\.au|"
-        r"patientpop\.com|tebra\.com|carestack\.com|flexbook\.|zenchef\.", re.I)),
+        r"patientpop\.com|tebra\.com|carestack\.com|flexbook\.|zenchef\.|practo\.com|lybrate\.com|clinicspots\.", re.I)),
     (SIGNAL_CHAT, re.compile(
         r"widget\.intercom\.io|js\.intercomcdn\.com|embed\.tawk\.to|code\.tidio\.co|js\.driftt\.com|"
         r"cdn\.livechatinc\.com|client\.crisp\.chat|static\.zdassets\.com/ekr|connect\.podium\.com|"

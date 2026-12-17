@@ -290,10 +290,9 @@ def category_group(key: str) -> str:
 
 
 # ------------------------------------------------------------------------------- the offer, chosen per clinic
-# World robot only (17 Dec 2026, the owner: "upgrade our med clinic international to the same heights"): what the
-# clinic's own website shows (the lead finder's "Signals" column) decides which ONE offer the first e-mail makes, and
+# Both robots (17 Dec 2026: the world robot first, then India the same day): what the clinic's own website shows (the lead finder's "Signals" column) decides which ONE offer the first e-mail makes, and
 # its first line says what was seen - a true, checkable fact about that clinic. Nothing is claimed without its signal.
-# India keeps its own e-mails (NMC rules, docs/STRATEGY.md).
+# The lines name no ad platform and offer no reviews, so they suit India too (NMC rules, docs/STRATEGY.md).
 OFFERS: dict[str, dict] = {
     "receptionist": {},                  # the practice type's own receptionist offer, with the line about booking
     "recall": {
@@ -337,16 +336,15 @@ SEEN = {
 }
 NO_RECALL = {"therapy", "mind", "diagnostics"}      # sessions and tests are not "due back" visits to remind about
 FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com",
-             "aol.com", "protonmail.com", "proton.me", "ymail.com", "msn.com", "me.com", "mail.com", "gmx.com",
+             "aol.com", "protonmail.com", "proton.me", "ymail.com", "msn.com", "me.com", "mail.com", "gmx.com", "rediffmail.com",
+             "yahoo.co.in", "hotmail.co.in", "outlook.in",
              "yahoo.co.uk", "hotmail.co.uk", "btinternet.com", "sky.com", "comcast.net", "att.net", "verizon.net",
              "sbcglobal.net", "bigpond.com", "xtra.co.nz", "shaw.ca", "rogers.com", "sympatico.ca", "eircom.net"}
 
 
 def offer_for(lead, o: dict | None = None) -> str:
     """The offer the first e-mail makes this clinic: one of OFFERS, or "" for its practice type's own offer.
-    Never for India; [email] signal_offers = false in config/outreach.toml switches it off."""
-    if (lead.country or "US").upper() == "IN":
-        return ""
+    [email] signal_offers = false in config/outreach.toml switches it off."""
     if o is not None and not (o.get("email") or {}).get("signal_offers", True):
         return ""
     group = category_group(lead.category_key)
