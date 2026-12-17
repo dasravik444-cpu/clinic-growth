@@ -1,0 +1,13 @@
+# Brighton (United Kingdom). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "gb-brighton"
+timezone = "Europe/London"
+lead_id_prefix = "BRI"
+
+[area]
+name = "Brighton"
+aliases = ["Hove", "Worthing"]
+center = [50.8225, -0.1372]
+radius_km = 10

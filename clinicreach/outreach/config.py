@@ -58,6 +58,9 @@ DEFAULTS: dict = {
         "confirm_open_data_india": True,
         "confirm_seconds_per_run": 240,
         "boost_categories": [],
+        # The offer follows what the clinic's website shows (no online booking -> the receptionist and the line saying
+        # so; books online -> recalls; runs ads -> instant replies; no website -> a website): templates.offer_for.
+        "signal_offers": True,
         "exclude_categories": ["hospital"],   # found for the consultant search, never written to
     },
     # The warm-up: the most e-mails a mailbox may send on its 1st, 2nd, 3rd ... sending day (first e-mails and
@@ -71,6 +74,15 @@ DEFAULTS: dict = {
         "max_24h": {"gmail": 480, "outlook": 280, "smtp": 480},
         "good_day_share": 0.5,            # a day counts for the warm-up when at least this share of its limit went out
         "max_growth": 2.2,                # never more than this times what the mailbox really sent on its best recent day
+    },
+    # The careful plan (settings.txt SENDING_PLAN=safe, 17 Dec 2026): what cold-e-mail tools and their 2025-26 data
+    # advise for free mailboxes (Smartlead: about 15 a day after warm-up, 20-30 in the second month; Hunter: 20-49 a
+    # day per mailbox gets the best reply rate). Off unless the owner switches it on: volume is his decision.
+    "ramp_safe": {
+        "gmail": [10, 15, 20, 25, 30, 35],
+        "outlook": [5, 10, 15, 20, 25],
+        "smtp": [10, 20, 30, 40, 50],
+        "max_24h": {"gmail": 40, "outlook": 30, "smtp": 60},
     },
     "brakes": {
         "hold_bounce_rate": 0.03,         # from this bounce rate the limit stops rising
@@ -174,6 +186,22 @@ def validate(o: dict) -> None:
         raise OutreachConfigError("config/outreach.toml:\n  - " + "\n  - ".join(errors))
 
 
+PLANS = ("normal", "safe")
+
+
+def apply_plan(o: dict, plan: str) -> None:
+    """SENDING_PLAN=safe in settings.txt: the careful daily limits ([ramp_safe]) instead of the normal warm-up.
+    Anything else (empty, "normal") keeps [ramp] as it is."""
+    o["plan"] = "safe" if plan.strip().lower() == "safe" else "normal"
+    if o["plan"] != "safe":
+        return
+    safe = o.get("ramp_safe") or DEFAULTS["ramp_safe"]
+    for kind in ("gmail", "outlook", "smtp"):
+        if safe.get(kind):
+            o["ramp"][kind] = list(safe[kind])
+    o["ramp"]["max_24h"] = {**o["ramp"]["max_24h"], **(safe.get("max_24h") or {})}
+
+
 def load(path: str | Path | None = None, settings: dict | None = None, robot: str = "") -> dict:
     """config/outreach.toml over the defaults; the sender's details and MARKETS / LIVE come from settings.txt."""
     path = Path(path) if path else ROOT / "config" / "outreach.toml"
@@ -208,6 +236,7 @@ def load(path: str | Path | None = None, settings: dict | None = None, robot: st
             o["email"]["confirm_open_data"] = S.flag(settings, "CONFIRM_EMAILS", True)
         if str(settings.get("ATTACH_AFTER_DAYS") or "").strip().isdigit():
             o["email"]["attach_after_days"] = int(str(settings["ATTACH_AFTER_DAYS"]).strip())
+        apply_plan(o, str(settings.get("SENDING_PLAN") or ""))
     apply_robot(o, robot or (S_robot(settings) if settings is not None else ""))
     validate(o)
     return o

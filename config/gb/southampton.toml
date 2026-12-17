@@ -1,0 +1,13 @@
+# Southampton (United Kingdom). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "gb-southampton"
+timezone = "Europe/London"
+lead_id_prefix = "SOU"
+
+[area]
+name = "Southampton"
+aliases = ["Portsmouth", "Eastleigh"]
+center = [50.9097, -1.4044]
+radius_km = 14

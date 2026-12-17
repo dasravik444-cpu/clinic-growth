@@ -48,3 +48,35 @@ glasgow,Glasgow,Paisley|East Kilbride,United Kingdom,GB,55.8642,-4.2518,15,Europ
 liverpool,Liverpool,Birkenhead|Bootle,United Kingdom,GB,53.4084,-2.9916,12,Europe/London,LPL,allowed-with-rules
 bristol,Bristol,Bath,United Kingdom,GB,51.4545,-2.5879,12,Europe/London,BRS,allowed-with-rules
 edinburgh,Edinburgh,Leith|Musselburgh,United Kingdom,GB,55.9533,-3.1883,12,Europe/London,EDI,allowed-with-rules
+las-vegas,Las Vegas,Henderson|Paradise|North Las Vegas,United States,US,36.1699,-115.1398,22,America/Los_Angeles,LAS,allowed-with-rules
+nashville,Nashville,Franklin TN|Brentwood TN|Murfreesboro,United States,US,36.1627,-86.7816,22,America/Chicago,BNA,allowed-with-rules
+charlotte,Charlotte,Matthews|Huntersville|Concord NC,United States,US,35.2271,-80.8431,22,America/New_York,CLT,allowed-with-rules
+orlando,Orlando,Kissimmee|Winter Park|Sanford FL,United States,US,28.5384,-81.3789,22,America/New_York,MCO,allowed-with-rules
+tampa,Tampa,St. Petersburg|Clearwater|Brandon FL,United States,US,27.9506,-82.4572,22,America/New_York,TPA,allowed-with-rules
+minneapolis,Minneapolis,St. Paul|Bloomington MN|Edina,United States,US,44.9778,-93.2650,20,America/Chicago,MSP,allowed-with-rules
+portland,Portland,Beaverton|Gresham|Lake Oswego,United States,US,45.5152,-122.6784,20,America/Los_Angeles,PDX,allowed-with-rules
+san-francisco,San Francisco,Oakland|Daly City|San Mateo,United States,US,37.7749,-122.4194,18,America/Los_Angeles,SFO,allowed-with-rules
+san-jose,San Jose,Santa Clara|Sunnyvale|Palo Alto,United States,US,37.3382,-121.8863,20,America/Los_Angeles,SJC,allowed-with-rules
+raleigh,Raleigh,Durham|Cary|Chapel Hill,United States,US,35.7796,-78.6382,22,America/New_York,RDU,allowed-with-rules
+salt-lake-city,Salt Lake City,Sandy UT|West Valley City|Provo,United States,US,40.7608,-111.8910,22,America/Denver,SLC,allowed-with-rules
+columbus,Columbus,Dublin OH|Westerville|Hilliard,United States,US,39.9612,-82.9988,20,America/New_York,CMH,allowed-with-rules
+indianapolis,Indianapolis,Carmel IN|Fishers|Greenwood IN,United States,US,39.7684,-86.1581,20,America/Indiana/Indianapolis,IND,allowed-with-rules
+kansas-city,Kansas City,Overland Park|Olathe|Independence MO,United States,US,39.0997,-94.5786,22,America/Chicago,MCI,allowed-with-rules
+sacramento,Sacramento,Roseville|Elk Grove|Folsom,United States,US,38.5816,-121.4944,20,America/Los_Angeles,SMF,allowed-with-rules
+sheffield,Sheffield,Rotherham|Chesterfield,United Kingdom,GB,53.3811,-1.4701,12,Europe/London,SHF,allowed-with-rules
+newcastle,Newcastle,Gateshead|Sunderland|North Shields,United Kingdom,GB,54.9783,-1.6178,12,Europe/London,NCL,allowed-with-rules
+nottingham,Nottingham,Beeston|West Bridgford|Derby,United Kingdom,GB,52.9548,-1.1581,12,Europe/London,NOT,allowed-with-rules
+cardiff,Cardiff,Newport|Penarth,United Kingdom,GB,51.4816,-3.1791,12,Europe/London,CWL,allowed-with-rules
+leicester,Leicester,Loughborough|Oadby,United Kingdom,GB,52.6369,-1.1398,12,Europe/London,LCS,allowed-with-rules
+brighton,Brighton,Hove|Worthing,United Kingdom,GB,50.8225,-0.1372,10,Europe/London,BRI,allowed-with-rules
+southampton,Southampton,Portsmouth|Eastleigh,United Kingdom,GB,50.9097,-1.4044,14,Europe/London,SOU,allowed-with-rules
+belfast,Belfast,Lisburn|Newtownabbey|Bangor NI,United Kingdom,GB,54.5973,-5.9301,12,Europe/London,BFS,allowed-with-rules
+toronto,Toronto,Mississauga|Brampton|Markham|Vaughan,Canada,CA,43.6532,-79.3832,25,America/Toronto,YYZ,check
+vancouver,Vancouver,Burnaby|Surrey BC|Richmond BC,Canada,CA,49.2827,-123.1207,20,America/Vancouver,YVR,check
+calgary,Calgary,Airdrie|Cochrane,Canada,CA,51.0447,-114.0719,20,America/Edmonton,YYC,check
+edmonton,Edmonton,St. Albert|Sherwood Park,Canada,CA,53.5461,-113.4938,20,America/Edmonton,YEG,check
+winnipeg,Winnipeg,St. Boniface,Canada,CA,49.8951,-97.1384,18,America/Winnipeg,YWG,check
+hamilton-on,Hamilton,Burlington|Stoney Creek,Canada,CA,43.2557,-79.8711,15,America/Toronto,YHM,check
+cork,Cork,Ballincollig|Douglas,Ireland,IE,51.8985,-8.4756,12,Europe/Dublin,ORK,check
+galway,Galway,Salthill|Oranmore,Ireland,IE,53.2707,-9.0568,10,Europe/Dublin,GWY,check
+limerick,Limerick,Castletroy,Ireland,IE,52.6638,-8.6267,10,Europe/Dublin,LMK,check

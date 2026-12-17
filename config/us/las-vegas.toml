@@ -1,0 +1,13 @@
+# Las Vegas (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-las-vegas"
+timezone = "America/Los_Angeles"
+lead_id_prefix = "LAS"
+
+[area]
+name = "Las Vegas"
+aliases = ["Henderson", "Paradise", "North Las Vegas"]
+center = [36.1699, -115.1398]
+radius_km = 22

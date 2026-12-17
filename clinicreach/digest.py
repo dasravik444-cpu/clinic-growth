@@ -58,6 +58,18 @@ def yesterday(now: float) -> tuple[float, float, str]:
     return until - DAY, until, datetime.fromtimestamp(until - DAY, zone).strftime("%a %d %b %Y")
 
 
+def reply_rate_by_offer(store, now: float, days: int = 30) -> list[tuple[str, int, int]]:
+    """[(offer, clinics that replied in person, clinics first written to)] over the last `days` days, the most
+    written-to offer first: which offer gets answered (templates.OFFERS and each kind's own offer)."""
+    since = now - days * DAY
+    rows = store.q(
+        "SELECT COALESCE(t.offer, '') AS offer, COUNT(DISTINCT t.email) AS written, "
+        "COUNT(DISTINCT CASE WHEN r.kind IN ('positive','other','negative') THEN t.email END) AS replied "
+        "FROM threads t LEFT JOIN replies r ON r.email = t.email "
+        "WHERE t.step >= 1 AND t.first_sent >= ? GROUP BY COALESCE(t.offer, '') ORDER BY written DESC", (since,))
+    return [(r["offer"] or "earlier e-mails", r["replied"], r["written"]) for r in rows]
+
+
 def build(store, settings: dict, now: float | None = None, *, previous_day: bool = False) -> tuple[str, str]:
     from leadgen.util import get_tz
 
@@ -109,6 +121,13 @@ def build(store, settings: dict, now: float | None = None, *, previous_day: bool
     lines += [f"Reply rate, last 7 days: {week['replies']} replies to {week['first']} first e-mails = {rate:.1f}% "
               f"(benchmark 5%, aim 10%: {verdict})" if week["first"] else
               "Reply rate, last 7 days: no first e-mails sent (benchmark 5%, aim 10%)", ""]
+    offers = reply_rate_by_offer(store, now)
+    if offers and not (len(offers) == 1 and offers[0][0] == "earlier e-mails"):
+        lines.append("Replies by offer, last 30 days:")
+        lines += [f"  {name}: {r} of {w}" + (f" ({100 * r / w:.0f}%)" if w else "") for name, r, w in offers]
+        lines.append("")
+    plan = "safe" if str(settings.get("SENDING_PLAN") or "").strip().lower() == "safe" else "normal"
+    lines += [f"Sending plan: {plan} (settings: SENDING_PLAN)", ""]
     lines += ["Since the start:",
               f"  clinics written to {written}, e-mails sent {all_time['sent']}, replies {all_time['replies']} "
               f"(interested {all_time['positive']}, not interested {all_time['negative']}), "

@@ -1,0 +1,13 @@
+# San Jose (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-san-jose"
+timezone = "America/Los_Angeles"
+lead_id_prefix = "SJC"
+
+[area]
+name = "San Jose"
+aliases = ["Santa Clara", "Sunnyvale", "Palo Alto"]
+center = [37.3382, -121.8863]
+radius_km = 20

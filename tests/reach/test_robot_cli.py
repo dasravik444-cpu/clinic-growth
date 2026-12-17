@@ -59,7 +59,7 @@ def test_cities_are_searched_market_by_market_and_one_under_way_is_finished_firs
     monkeypatch.setenv("WR_DATA_DIR", str(tmp_path))
     order = cli.city_order(["in", "gb", "us"])
     assert order[:4] == [("in", "kolkata"), ("gb", "london"), ("us", "washington-dc"), ("in", "new-delhi")]
-    assert len(order) == 19 + 8 + 16                                    # India, UK, US cities
+    assert len(order) == 19 + 16 + 31                                   # India, UK, US cities (17 Dec 2026: +8 UK, +15 US)
     assert cli.next_cities(["in", "gb"], 2) == [("in", "kolkata"), ("gb", "london")]
     (tmp_path / "in-kolkata.sqlite").write_bytes(b"")                  # searched before (and nothing open)
     assert cli.next_cities(["in", "gb"], 1) == [("gb", "london")]

@@ -1,0 +1,13 @@
+# Vancouver (Canada). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ca-vancouver"
+timezone = "America/Vancouver"
+lead_id_prefix = "YVR"
+
+[area]
+name = "Vancouver"
+aliases = ["Burnaby", "Surrey BC", "Richmond BC"]
+center = [49.2827, -123.1207]
+radius_km = 20

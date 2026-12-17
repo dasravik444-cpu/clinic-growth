@@ -18,8 +18,8 @@ KOLKATA = (22.5726, 88.3639)
 def test_every_city_in_the_list_has_a_config_that_loads():
     with open(os.path.join(ROOT, "config", "cities.csv"), newline="") as f:
         cities = list(csv.DictReader(f))
-    assert len(cities) == 49 and len({c["slug"] for c in cities}) == 49
-    assert len({c["prefix"] for c in cities}) == 49                       # every Lead ID prefix belongs to one city
+    assert len(cities) == 81 and len({c["slug"] for c in cities}) == 81      # +32 abroad, 17 Dec 2026
+    assert len({c["prefix"] for c in cities}) == 81                       # every Lead ID prefix belongs to one city
     for c in cities:
         assert c["review_offer"] in ("restricted", "allowed-with-rules", "check")
         cfg = load_config(city_config(c["slug"]))
@@ -34,7 +34,7 @@ def test_every_city_in_the_list_has_a_config_that_loads():
             assert {"aesthetic_wellness", "mental_health", "holistic", "vision_hearing"} <= set(keys)
     files = [p for p in glob.glob(os.path.join(ROOT, "config", "??", "*.toml"))
              if os.path.basename(p) not in ("_base.toml", "fleet.toml")]
-    assert len(files) == 49
+    assert len(files) == 81
 
 
 def test_each_city_keeps_its_own_database_and_export():

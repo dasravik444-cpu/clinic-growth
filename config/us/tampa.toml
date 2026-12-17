@@ -1,0 +1,13 @@
+# Tampa (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-tampa"
+timezone = "America/New_York"
+lead_id_prefix = "TPA"
+
+[area]
+name = "Tampa"
+aliases = ["St. Petersburg", "Clearwater", "Brandon FL"]
+center = [27.9506, -82.4572]
+radius_km = 22

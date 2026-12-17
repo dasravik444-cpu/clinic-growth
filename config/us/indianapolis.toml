@@ -1,0 +1,13 @@
+# Indianapolis (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-indianapolis"
+timezone = "America/Indiana/Indianapolis"
+lead_id_prefix = "IND"
+
+[area]
+name = "Indianapolis"
+aliases = ["Carmel IN", "Fishers", "Greenwood IN"]
+center = [39.7684, -86.1581]
+radius_km = 20

@@ -1018,7 +1018,8 @@ def print_sheet(s: dict) -> None:
 # ---------------------------------------------------------------------------------------------------- brochure
 SETTABLE = ("SENDER_NAME", "SENDER_BUSINESS", "SENDER_PHONE", "POSTAL_ADDRESS", "SENDER_WEBSITE", "NOTIFY_EMAIL",
             "BOOKING_LINK", "LIVE", "MARKETS", "WR_SHEET_ID", "ATTACH_PDF", "FOLLOW_UP_DAYS",
-            "HEALTHCHECK_URL", "ROBOT_HEALTH", "DIGEST_EMAIL", "ROBOT_DIGEST_TIME", "ATTACH_AFTER_DAYS")
+            "HEALTHCHECK_URL", "ROBOT_HEALTH", "DIGEST_EMAIL", "ROBOT_DIGEST_TIME", "ATTACH_AFTER_DAYS",
+            "SENDING_PLAN", "ROBOT_LEAD_MINUTES", "OUTLOOK_CLIENT_ID")
 
 
 def set_setting(path: Path, key: str, value: str) -> None:
@@ -1048,6 +1049,9 @@ def cmd_set(a) -> int:
         print(f"{key} can't be set this way. These can: {', '.join(SETTABLE)}. For mailboxes and passwords use  cg settings .")
         return 2
     value = " ".join(a.value).strip()
+    if key == "SENDING_PLAN" and value.lower() not in C.PLANS:
+        print(f"SENDING_PLAN must be one of: {', '.join(C.PLANS)}")
+        return 2
     path = ROOT / "settings.txt"
     if not path.exists() and (ROOT / "settings-example.txt").exists():
         path.write_text((ROOT / "settings-example.txt").read_text(encoding="utf-8"), encoding="utf-8")

@@ -1,0 +1,13 @@
+# Minneapolis (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-minneapolis"
+timezone = "America/Chicago"
+lead_id_prefix = "MSP"
+
+[area]
+name = "Minneapolis"
+aliases = ["St. Paul", "Bloomington MN", "Edina"]
+center = [44.9778, -93.2650]
+radius_km = 20

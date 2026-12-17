@@ -1,0 +1,13 @@
+# Edmonton (Canada). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ca-edmonton"
+timezone = "America/Edmonton"
+lead_id_prefix = "YEG"
+
+[area]
+name = "Edmonton"
+aliases = ["St. Albert", "Sherwood Park"]
+center = [53.5461, -113.4938]
+radius_km = 20

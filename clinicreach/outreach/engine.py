@@ -945,9 +945,10 @@ class Engine:
                 next_due = now + fu[0] * 86400 - EARLY_ON_THE_DAY if fu else None
                 self.store.conn.execute(
                     "INSERT INTO threads(email,lead_key,lead_id,business,domain,market,mailbox,stage,step,subject,msgids,"
-                    "first_sent,last_sent,next_due,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "first_sent,last_sent,next_due,updated_at,offer) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (addr, lead.key, lead.lead_id, lead.business, email_domain(addr), lead.market, item.box,
-                     "active" if fu else "completed", 1, msg["Subject"], jdump([msgid]), now, now, next_due, now))
+                     "active" if fu else "completed", 1, msg["Subject"], jdump([msgid]), now, now, next_due, now,
+                     T.offer_name(lead, self.o)))
                 self.stats["new"] += 1
                 self._set_status(lead, STATUS_EMAILED)
             else:

@@ -1,0 +1,13 @@
+# Calgary (Canada). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ca-calgary"
+timezone = "America/Edmonton"
+lead_id_prefix = "YYC"
+
+[area]
+name = "Calgary"
+aliases = ["Airdrie", "Cochrane"]
+center = [51.0447, -114.0719]
+radius_km = 20

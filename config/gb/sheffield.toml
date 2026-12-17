@@ -1,0 +1,13 @@
+# Sheffield (United Kingdom). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "gb-sheffield"
+timezone = "Europe/London"
+lead_id_prefix = "SHF"
+
+[area]
+name = "Sheffield"
+aliases = ["Rotherham", "Chesterfield"]
+center = [53.3811, -1.4701]
+radius_km = 12

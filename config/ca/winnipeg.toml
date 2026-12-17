@@ -1,0 +1,13 @@
+# Winnipeg (Canada). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ca-winnipeg"
+timezone = "America/Winnipeg"
+lead_id_prefix = "YWG"
+
+[area]
+name = "Winnipeg"
+aliases = ["St. Boniface"]
+center = [49.8951, -97.1384]
+radius_km = 18

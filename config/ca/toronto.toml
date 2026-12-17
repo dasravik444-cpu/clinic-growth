@@ -1,0 +1,13 @@
+# Toronto (Canada). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ca-toronto"
+timezone = "America/Toronto"
+lead_id_prefix = "YYZ"
+
+[area]
+name = "Toronto"
+aliases = ["Mississauga", "Brampton", "Markham", "Vaughan"]
+center = [43.6532, -79.3832]
+radius_km = 25

@@ -139,3 +139,12 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   [LEADS_DIR]` (from `demo/hub-template.html` and the real code) and republish OUT_DIR/index.html with
   the brochure images and PDFs as files, to that URL. After changing e-mail texts, patient messages or
   the brochure, rebuild and republish it so the page never shows old wording.
+- Upgrade of the world robot for the laptop (17 Dec 2026, the owner: "upgrade our med clinic international ... to the
+  same heights" as WorldReach; built on the `laptop` branch, off until the owner says yes): 32 more cities (15 US, 8 UK,
+  6 Canada, 3 Ireland; Canada and Ireland are worked only if MARKETS lists them); the lead finder notes what each
+  website shows (online booking incl. Zocdoc/NexHealth/Jane..., a chat, a review tool, or none seen) and, outside
+  India only, the first e-mail picks its offer from it and says what was seen (templates.offer_for / SEEN: no booking
+  -> the receptionist; books online -> recalls; runs ads -> instant replies; no website -> a website; never a claim
+  without its signal); threads.offer and "Replies by offer" in the morning summary; up to 10 mailboxes;
+  SENDING_PLAN=safe ([ramp_safe], Gmail 10 -> 35, at most 40 a day) - empty (normal) until the owner picks;
+  on the laptop the lead search runs 170 minutes (hunt 60).

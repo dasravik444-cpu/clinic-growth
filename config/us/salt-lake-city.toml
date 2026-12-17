@@ -1,0 +1,13 @@
+# Salt Lake City (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-salt-lake-city"
+timezone = "America/Denver"
+lead_id_prefix = "SLC"
+
+[area]
+name = "Salt Lake City"
+aliases = ["Sandy UT", "West Valley City", "Provo"]
+center = [40.7608, -111.8910]
+radius_km = 22

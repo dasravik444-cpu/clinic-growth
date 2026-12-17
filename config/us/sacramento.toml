@@ -1,0 +1,13 @@
+# Sacramento (United States). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "us-sacramento"
+timezone = "America/Los_Angeles"
+lead_id_prefix = "SMF"
+
+[area]
+name = "Sacramento"
+aliases = ["Roseville", "Elk Grove", "Folsom"]
+center = [38.5816, -121.4944]
+radius_km = 20

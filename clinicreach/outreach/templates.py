@@ -289,6 +289,85 @@ def category_group(key: str) -> str:
     return "default"
 
 
+# ------------------------------------------------------------------------------- the offer, chosen per clinic
+# World robot only (17 Dec 2026, the owner: "upgrade our med clinic international to the same heights"): what the
+# clinic's own website shows (the lead finder's "Signals" column) decides which ONE offer the first e-mail makes, and
+# its first line says what was seen - a true, checkable fact about that clinic. Nothing is claimed without its signal.
+# India keeps its own e-mails (NMC rules, docs/STRATEGY.md).
+OFFERS: dict[str, dict] = {
+    "receptionist": {},                  # the practice type's own receptionist offer, with the line about booking
+    "recall": {
+        "topic": "patients who never book their next visit",
+        "subjects": ["Patients due back at {clinic}", "{business}: next visits that never get booked",
+                     "a question about {clinic}"],
+        "pain": ["The patients most clinics lose now are the ones asked to come back, who mean to and never book."],
+        "offer": "We set up friendly reminders by text, WhatsApp or e-mail that bring them back when the next visit is "
+                 "due. They handle appointments only and never give medical advice.",
+        "math": "if {business} has 300 patients due for a next visit and 1 in 10 more come back, that is 30 visits",
+    },
+    "speed": {
+        "topic": "answering every new enquiry first",
+        "subjects": ["New enquiries at {clinic}", "{business}: enquiries from your ads", "a question about {clinic}"],
+        "pain": ["People who click a clinic's ad usually contact two or three clinics and book with the one that "
+                 "answers first."],
+        "offer": "We set up a system that answers every new enquiry within a minute, day and night, and books the "
+                 "visit. It never gives medical advice.",
+        "math": "if {business} gets 40 enquiries a month and answers 4 more of them first, that is 4 more new "
+                "patients a month",
+    },
+    "website": {
+        "topic": "a website patients can book from",
+        "subjects": ["A website for {clinic}", "{business} online", "a question about {clinic}"],
+        "pain": ["Most patients look a clinic up online before they call, and many move on when there is no website."],
+        "offer": "We build a fast website for {business} where patients find you and book a visit, and look after it "
+                 "for you.",
+        "math": "if 300 people a month look {business} up and 2 in 100 more book, that is 6 new patients a month",
+    },
+}
+# The lines that say what we saw. Only ever used when the matching signal is in the lead's Signals.
+SEEN = {
+    "receptionist": ["I looked at your website and couldn't see a way to book online, so I guess most patients call.",
+                     "I couldn't find online booking on your website, so I guess most patients phone."],
+    "recall": ["I saw that you already take bookings online, which many clinics still don't.",
+               "I noticed your website already takes online bookings."],
+    "speed": ["I noticed you advertise online, so new enquiries probably come in at all hours.",
+              "I saw that you run online ads, so I guess enquiries arrive at all hours."],
+    "website": ["I looked your clinic up and couldn't find a website.",
+                "When I looked your clinic up, I couldn't find a website."],
+}
+NO_RECALL = {"therapy", "mind", "diagnostics"}      # sessions and tests are not "due back" visits to remind about
+FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com",
+             "aol.com", "protonmail.com", "proton.me", "ymail.com", "msn.com", "me.com", "mail.com", "gmx.com",
+             "yahoo.co.uk", "hotmail.co.uk", "btinternet.com", "sky.com", "comcast.net", "att.net", "verizon.net",
+             "sbcglobal.net", "bigpond.com", "xtra.co.nz", "shaw.ca", "rogers.com", "sympatico.ca", "eircom.net"}
+
+
+def offer_for(lead, o: dict | None = None) -> str:
+    """The offer the first e-mail makes this clinic: one of OFFERS, or "" for its practice type's own offer.
+    Never for India; [email] signal_offers = false in config/outreach.toml switches it off."""
+    if (lead.country or "US").upper() == "IN":
+        return ""
+    if o is not None and not (o.get("email") or {}).get("signal_offers", True):
+        return ""
+    group = category_group(lead.category_key)
+    signals = (getattr(lead, "signals", "") or "").lower()
+    domains = {e.rsplit("@", 1)[-1].lower() for e in (lead.emails or []) if "@" in e}
+    if not (getattr(lead, "website", "") or "").strip() and domains and domains <= FREE_MAIL:
+        return "website"
+    if "runs " in signals and " ads" in signals and "live chat on website" not in signals:
+        return "speed"
+    if "no online booking seen" in signals:
+        return "receptionist"
+    if "online booking on website" in signals and group not in NO_RECALL:
+        return "recall"
+    return ""
+
+
+def offer_name(lead, o: dict | None = None) -> str:
+    """What the conversation records as its offer (the daily summary counts replies per offer)."""
+    return offer_for(lead, o) or "receptionist"
+
+
 # ------------------------------------------------------------------------------------------------- the e-mails
 EN = {
     # The relaunch (owner, 11 Dec 2026: 714 e-mails, 0 replies; Plant Parlour's short, no-PDF e-mail got 14 asks):
@@ -432,6 +511,9 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     t = texts(o, pack.language)
     s = o["sender"]
     g = group_words(o, category_group(lead.category_key))
+    chosen = offer_for(lead, o)
+    if chosen:
+        g = {**g, **OFFERS[chosen]}
     seed = lead.key
     name = (mailbox_name or s.get("name") or "").strip()
     first = lead.first_name
@@ -459,7 +541,9 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
     ctx["greeting"] = render(pick(t["greeting_named"] if first else t["greeting_team"], seed + "|g"), ctx)
     if doctor and not first:
         ctx["greeting"] = f"Dear {doctor},"
-    if usp and 20 <= len(usp) <= 70:      # a longer line would push the first e-mail over 90 words
+    if chosen in SEEN:                    # what we saw on (or missing from) their website, and only then
+        ctx["intro"] = render(pick(SEEN[chosen], seed + "|i"), ctx)
+    elif usp and 20 <= len(usp) <= 70:      # a longer line would push the first e-mail over 90 words
         ctx["intro"] = render(pick(t["intro_usp"], seed + "|i"), ctx)
     else:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], seed + "|i"), ctx)
@@ -487,7 +571,9 @@ def context(lead, o: dict, *, mailbox_name: str = "") -> dict:
 def subject_for(lead, o: dict) -> str:
     pack = PACKS.get(lead.country or "US", PACKS["US"])
     t = texts(o, pack.language)
-    options = t.get("subjects") or group_words(o, category_group(lead.category_key))["subjects"]
+    g = group_words(o, category_group(lead.category_key))
+    chosen = offer_for(lead, o)
+    options = t.get("subjects") or {**g, **OFFERS.get(chosen, {})}["subjects"]
     doctor = doctor_of(lead.business)
     name = doctor or short_business(lead.business)
     template = pick(options, lead.key + "|s")
@@ -515,7 +601,8 @@ def first_email(lead, o: dict, *, mailbox_name: str = "") -> tuple[str, str]:
         ctx["intro"] = render(pick(t["intro_plain"] if place else t["intro_noplace"], lead.key + "|i"), ctx)
         body = render(t["first"], ctx)
     if words(body_without_footer(body, ctx["footer"])) > FIRST_MAX_WORDS:
-        pains = group_words(o, category_group(lead.category_key))["pain"]
+        chosen = offer_for(lead, o)
+        pains = {**group_words(o, category_group(lead.category_key)), **OFFERS.get(chosen, {})}["pain"]
         pains = [pains] if isinstance(pains, str) else pains
         ctx["pain"] = render(min(pains, key=lambda p: words(render(p, ctx))), ctx)
         body = render(t["first"], ctx)

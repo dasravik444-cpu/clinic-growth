@@ -1,0 +1,13 @@
+# Cork (Ireland). Shared settings: _base.toml. Made by scripts/make_markets.py from config/cities.csv.
+include = ["../shared/categories.toml", "../shared/categories-intl.toml", "_base.toml"]
+
+[campaign]
+id = "ie-cork"
+timezone = "Europe/Dublin"
+lead_id_prefix = "ORK"
+
+[area]
+name = "Cork"
+aliases = ["Ballincollig", "Douglas"]
+center = [51.8985, -8.4756]
+radius_km = 12

@@ -2,4 +2,10 @@
 # Put "#" in front of a line to leave a city out. New cities: config/cities.csv, then scripts/make_markets.py.
 cities = [
   "ottawa",
+  "toronto",
+  "vancouver",
+  "calgary",
+  "edmonton",
+  "winnipeg",
+  "hamilton-on",
 ]
