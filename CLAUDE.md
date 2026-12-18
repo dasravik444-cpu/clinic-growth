@@ -139,3 +139,5 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   [LEADS_DIR]` (from `demo/hub-template.html` and the real code) and republish OUT_DIR/index.html with
   the brochure images and PDFs as files, to that URL. After changing e-mail texts, patient messages or
   the brochure, rebuild and republish it so the page never shows old wording.
+- Sending hours (owner, 18 Dec 2026): every e-mail, follow-ups too, 9:00-17:00 at the clinic in its own time zone; India
+  robot Monday to Saturday, world robot Monday to Friday. Due e-mails wait for the next hours. Don't widen it without the owner.
