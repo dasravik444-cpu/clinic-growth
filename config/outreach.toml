@@ -10,9 +10,14 @@ enabled = true
 follow_up_days = [4, 9]
 # The world robot (cgw, clinics outside India): the same three e-mails.
 follow_up_days_intl = [4, 9]
-# The clinic's own working hours, in its own time zone, on its working days.
-window_start = "09:30"
-window_end = "17:30"
+# The clinic's own working hours, in its own time zone, on its working days. The owner (18 Dec 2026): every e-mail,
+# follow-ups too, between 9 AM and 5 PM at the clinic, wherever it is. Each clinic's city gives its time zone, so an
+# Indian clinic gets it 9-5 India time, a New York one 9-5 New York time (19:30-03:30 India time in winter, 18:30-02:30
+# in summer), a London one 9-5 London time (14:30-22:30 India time in winter, 13:30-21:30 in summer); summer time is
+# worked out by itself. An e-mail due outside these hours waits for the next ones. The world robot (cgw) sends Monday
+# to Friday at the clinic, the India robot (cg) Monday to Saturday (days_india).
+window_start = "09:00"
+window_end = "17:00"
 days = ["mon", "tue", "wed", "thu", "fri"]
 days_india = ["mon", "tue", "wed", "thu", "fri", "sat"]   # Indian clinics work on Saturdays too (the India robot)
 day_tz = "Asia/Kolkata"   # the "day" of the daily limits
