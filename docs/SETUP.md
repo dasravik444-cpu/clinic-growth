@@ -201,7 +201,7 @@ notification when Android had closed a robot (it starts it again by itself) - op
 
 | Time | Job |
 |---|---|
-| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - only while it is working hours (9:30-17:30, Monday to Saturday) at the clinics. Every clinic gets 3 e-mails: the first, a follow-up the next day and the last the day after (never two on one day); a reply stops them |
+| every hour at :35 | e-mails: replies and bounces read, follow-ups and new e-mails sent - only while it is working hours at the clinic, in its own time zone (9:00-17:00; Monday to Saturday for Indian clinics, Monday to Friday abroad). Every clinic gets 3 e-mails: the first, a follow-up the next day and the last the day after (never two on one day); a reply stops them |
 | 18:30 | lead search: the next half of a city, about 2 hours, then the e-mail hunt |
 | 21:15 | more e-mail hunting in earlier cities |
 | 07:30, 07:45 | newest version (kept only if it starts cleanly); backup of the memory |

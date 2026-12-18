@@ -30,8 +30,8 @@ DEFAULTS: dict = {
         # Follow-ups: days after the first e-mail (any reply stops them). They count towards the daily limit.
         "follow_up_days": [4, 9],           # relaunch, owner 11 Dec 2026: 3 e-mails in all, days 0, 4 and 9
         "follow_up_days_intl": [4, 9],      # the world robot (cgw): the same
-        # The business's own office hours, in its own time zone.
-        "window_start": "08:30", "window_end": "16:30", "days": ["mon", "tue", "wed", "thu", "fri"],
+        # The business's own office hours, in its own time zone (owner, 18 Dec 2026: 9 AM to 5 PM where the clinic is).
+        "window_start": "09:00", "window_end": "17:00", "days": ["mon", "tue", "wed", "thu", "fri"],
         "skip_dates": [],                 # ["2026-11-26", "2026-12-25"]: nothing goes out on these dates
         "holidays": {},                   # {"US": ["2026-11-26"], ...}: only that country's clinics get nothing
         "day_tz": "America/New_York",     # the "day" of the daily limits (config/outreach.toml sets India's)
