@@ -148,5 +148,6 @@ What the owner told Claude on 11-13 Nov 2026, in their words where quoted:
   without its signal); threads.offer and "Replies by offer" in the morning summary; up to 10 mailboxes;
   SENDING_PLAN=safe ([ramp_safe], Gmail 10 -> 35, at most 40 a day) - empty (normal) until the owner picks;
   on the laptop the lead search runs 170 minutes (hunt 60).
-- Sending hours (owner, 18 Dec 2026): every e-mail, follow-ups too, 9:00-17:00 at the clinic in its own time zone; India
-  robot Monday to Saturday, world robot Monday to Friday. Due e-mails wait for the next hours. Don't widen it without the owner.
+- Sending hours (owner, 18-19 Dec 2026), in the clinic's own time zone: about 72% of the day's e-mails 9:00-17:00
+  (core_share), follow-ups and leftovers 7:00-9:00 and 17:00-20:00, never at night; India robot Monday to Saturday,
+  world robot Monday to Friday; daily totals unchanged. Don't change it without the owner.
