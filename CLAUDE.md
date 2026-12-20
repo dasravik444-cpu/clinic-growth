@@ -1,3 +1,21 @@
+# Read first: these robots were retired on 19-20 Dec 2026
+
+The owner (19 Dec 2026) turned both clinic robots into Aurenflow robots. cg and cgw no longer run from this
+repository. Their two Claude sessions are now "aurenflow international 2" (the old cgw session) and "aurenflow
+international 3" (the old cg session), and their robots run WorldReach's code on the owner's laptop:
+
+- **wr2, Aurenflow International 2:** the old cgw mailboxes, UK + Ireland, folder `~/robots/worldreach-2`.
+- **wr3, Aurenflow International 3:** the old cg mailboxes, rest of the US (Central, Mountain, Pacific), folder
+  `~/robots/worldreach-3`.
+- **wr, Aurenflow International 1:** US East Coast. **AR:** India (review-leads repository).
+
+Their code is the worldreach repository, branch `laptop`. The guide to all four robots is `docs/ROBOTS-NOW.md` there.
+They write to every kind of business (no health care for now), attach the approved brochure
+Aurenflow-Business-Ads-v5.pdf to every outreach e-mail, and steer interested replies to a call or WhatsApp on the
+owner's number, or a short Google Meet. Daily limits and warm-ups are unchanged and stay the owner's decision.
+The 1,181 old clinic conversations get no more e-mails; a clinic's reply still reaches the owner as an alert, and a
+"no" goes on Do Not Contact. Nothing in this repository was deleted; it stays as the record of the clinic robots.
+
 # Working on this repository (read first)
 
 The owner is a medical student, not a programmer, and works only from Android: a phone for talking to
