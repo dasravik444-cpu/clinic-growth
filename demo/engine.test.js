@@ -150,6 +150,91 @@ test("the scripted stand-in handles one-line requests, taken times, emergencies 
   assert.match(bot.reply("appointment on Sunday"), /nothing free Sunday 15 Nov\. The next opening is Monday 16 Nov at 10 am/);
 });
 
+test("the scripted stand-in books a visit in Hindi written in Latin letters", () => {
+  const s = fresh();
+  const bot = new E.Scripted(s);
+  assert.match(bot.reply("Mujhe kal shaam ko appointment chahiye"), /ka samay khaali hai/);
+  assert.match(bot.reply("5:20 pm"), /poora naam kya hai/);
+  assert.match(bot.reply("Mera naam Rohan Verma hai"), /phone number kya hai/);
+  assert.match(bot.reply("98300 00177"), /doctor ko kya dikhana chahenge/);
+  assert.match(bot.reply("daant me dard hai"), /book kar doon/);
+  assert.match(bot.reply("haan, book kar do"), /Ho gaya.*token 11/);
+  const a = s.appointments.find((x) => x.name === "Rohan Verma");
+  assert.equal(E.iso(a.start), tomorrow(s));
+  assert.equal(E.hm(a.start), "17:20");
+});
+
+test("the scripted stand-in books a visit in Hindi script and replies in Hindi", () => {
+  const s = fresh();
+  const bot = new E.Scripted(s);
+  assert.match(bot.reply("मुझे कल शाम को अपॉइंटमेंट चाहिए"), /समय खाली है/);
+  assert.match(bot.reply("5:20 pm"), /पूरा नाम क्या है/);
+  assert.match(bot.reply("मेरा नाम रोहन वर्मा है"), /फ़ोन नंबर क्या है/);
+  assert.match(bot.reply("98300 00178"), /क्या दिखाना चाहेंगे/);
+  assert.match(bot.reply("दांत में दर्द है"), /बुक कर दूँ/);
+  assert.match(bot.reply("हाँ"), /हो गया.*टोकन 11/);
+  const a = s.appointments.find((x) => x.name === "रोहन वर्मा");
+  assert.equal(E.hm(a.start), "17:20");
+});
+
+test("the scripted stand-in books a visit in Bengali script and replies in Bengali", () => {
+  const s = fresh();
+  const bot = new E.Scripted(s);
+  assert.match(bot.reply("আমার আগামীকাল সন্ধ্যায় অ্যাপয়েন্টমেন্ট লাগবে"), /সময় ফাঁকা আছে/);
+  assert.match(bot.reply("5:20 pm"), /পুরো নাম কী/);
+  assert.match(bot.reply("আমার নাম রোহিণী সেন"), /ফোন নম্বর কী/);
+  assert.match(bot.reply("98300 00179"), /ডাক্তারকে কী দেখাতে চান/);
+  assert.match(bot.reply("দাঁতে ব্যথা"), /বুক করব/);
+  assert.match(bot.reply("হ্যাঁ"), /হয়ে গেছে.*টোকেন 11/);
+  const a = s.appointments.find((x) => x.name === "রোহিণী সেন");
+  assert.equal(E.iso(a.start), tomorrow(s));
+  assert.equal(E.hm(a.start), "17:20");
+});
+
+test("the scripted stand-in books a visit in Bengali written in Latin letters", () => {
+  const s = fresh();
+  const bot = new E.Scripted(s);
+  assert.match(bot.reply("Amar kalke shondhay appointment lagbe"), /somoy faka ache/);
+  assert.match(bot.reply("5:20 pm"), /puro naam ki/);
+  assert.match(bot.reply("Amar naam Priya Das"), /phone number ki/);
+  assert.match(bot.reply("98300 00180"), /daktarke ki dekhate chan/);
+  assert.match(bot.reply("daate betha"), /book korbo/);
+  assert.match(bot.reply("hobe"), /Hoy geche.*token 11/);
+  const a = s.appointments.find((x) => x.name === "Priya Das");
+  assert.equal(E.hm(a.start), "17:20");
+});
+
+test("the scripted stand-in understands Bengali digits and keeps the language", () => {
+  const s = fresh();
+  const bot = new E.Scripted(s);
+  assert.match(bot.reply("আমাকে আগামীকাল সন্ধ্যায় ৫:২০ pm অ্যাপয়েন্টমেন্ট লাগবে"), /পুরো নাম কী/);
+  assert.match(bot.reply("Priya Das"), /ফোন নম্বর কী/);
+  assert.match(bot.reply("৯৮৩০০ ০০১৮৩"), /ডাক্তারকে কী দেখাতে চান/);
+  assert.match(bot.reply("দাঁতে ব্যথা"), /বুক করব/);
+  assert.match(bot.reply("হ্যাঁ"), /হয়ে গেছে/);
+  const a = s.appointments.find((x) => x.name === "Priya Das");
+  assert.equal(E.hm(a.start), "17:20");
+  assert.equal(a.phone.replace(/\D/g, ""), "9830000183");
+});
+
+test("the scripted stand-in handles Hindi and Bengali cancelling and refusing", () => {
+  const s = fresh();
+  const before = s.appointments.length;
+  let bot = new E.Scripted(s);
+  assert.match(bot.reply("Mujhe appointment radd karna hai"), /radd karne ke liye diary/);
+  bot = new E.Scripted(s);
+  assert.match(bot.reply("আমার অ্যাপয়েন্টমেন্ট বাতিল করুন"), /বাতিল করতে ডায়েরি/);
+  assert.equal(s.appointments.length, before);
+  bot = new E.Scripted(s);
+  bot.reply("আমার আগামীকাল সন্ধ্যায় অ্যাপয়েন্টমেন্ট লাগবে");
+  bot.reply("5 pm");
+  bot.reply("আমার নাম রিয়া দাস");
+  bot.reply("98300 00181");
+  bot.reply("দাঁতে ব্যথা");
+  assert.match(bot.reply("হবে না"), /কোনো সমস্যা নেই/);
+  assert.equal(s.appointments.find((x) => x.name === "রিয়া দাস"), undefined);
+});
+
 test("day and time parsing", () => {
   assert.equal(E.parseDay("day after tomorrow", WED), "2026-11-13");
   assert.equal(E.parseDay("next friday morning", WED), "2026-11-13");
@@ -161,4 +246,28 @@ test("day and time parsing", () => {
   assert.equal(E.parseTime("12 pm"), "12:00");
   assert.equal(E.parseTime("in the evening"), "evening");
   assert.equal(E.parseTime("my number is 98300 00177"), null);
+  assert.equal(E.parseDay("kal shaam ko", WED), "2026-11-12");
+  assert.equal(E.parseDay("parso", WED), "2026-11-13");
+  assert.equal(E.parseDay("aaj", WED), "2026-11-11");
+  assert.equal(E.parseDay("আগামীকাল", WED), "2026-11-12");
+  assert.equal(E.parseDay("কাল", WED), "2026-11-12");
+  assert.equal(E.parseDay("পরশু", WED), "2026-11-13");
+  assert.equal(E.parseDay("আজ", WED), "2026-11-11");
+  assert.equal(E.parseDay("ajke", WED), "2026-11-11");
+  assert.equal(E.parseDay("kalke", WED), "2026-11-12");
+  assert.equal(E.parseDay("porshu", WED), "2026-11-13");
+  assert.equal(E.parseDay("शुक्रवार", WED), "2026-11-13");
+  assert.equal(E.parseDay("শুক্রবার", WED), "2026-11-13");
+  assert.equal(E.parseDay("shukravaar", WED), "2026-11-13");
+  assert.equal(E.parseTime("subah 10 baje"), "10:00");
+  assert.equal(E.parseTime("shaam ko 5 baje"), "17:00");
+  assert.equal(E.parseTime("সকালে"), "morning");
+  assert.equal(E.parseTime("সন্ধ্যায়"), "evening");
+  assert.equal(E.parseTime("৫টায় সন্ধ্যায়"), "17:00");
+  assert.equal(E.parseTime("दोपहर"), "evening");
+  assert.equal(E.detectLang("kal appointment chahiye"), "hi-Latn");
+  assert.equal(E.detectLang("kalke appointment lagbe"), "bn-Latn");
+  assert.equal(E.detectLang("আগামীকাল"), "bn");
+  assert.equal(E.detectLang("कल"), "hi");
+  assert.equal(E.detectLang("hello"), null);
 });

@@ -352,13 +352,29 @@
 
   // ---- a scripted stand-in, used where Claude is not available to the viewer -----------------
   var EMERGENCY = /(bleed(ing)? (a lot|heavily|won'?t stop)|can'?t breathe|breathing|chest pain|unconscious|knocked.?out|accident|swollen face|swelling.*fever)/i;
+  function normalizeDigits(text) {
+    return String(text).replace(/[\u0966-\u096F\u09E6-\u09EF]/g, function (ch) {
+      var c = ch.charCodeAt(0);
+      return String(c <= 0x096F ? c - 0x0966 : c - 0x09E6);
+    });
+  }
+  var MORNING_RE = /(?:\b(?:morning|subah|shokal|shokale|sokal|sokale)\b|सुबह|সকাল)/i;
+  var EVENING_RE = /(?:\b(?:evening|afternoon|after work|shaam|sham|shondhya|shondhay|sondhya|sandhya|dopahar|dupur|dupure|raat)\b|शाम|दोपहर|रात|সন্ধ্যা|সন্ধ্যে|দুপুর|রাত)/i;
   function parseDay(text, now) {
-    var t = text.toLowerCase(), today = iso(now);
-    if (/\btoday\b/.test(t)) return today;
-    if (/\bday after tomorrow\b/.test(t)) return addDays(today, 2);
-    if (/\btomorrow\b/.test(t)) return addDays(today, 1);
+    var t = normalizeDigits(text).toLowerCase(), today = iso(now);
+    if (/\btoday\b/.test(t) || t.indexOf("आज") >= 0 || t.indexOf("আজ") >= 0 || /\b(aaj|ajke)\b/.test(t)) return today;
+    if (/\bday after tomorrow\b/.test(t) || t.indexOf("परसों") >= 0 || t.indexOf("পরশু") >= 0 ||
+        /\b(parso|parson|porshu|parashu|parshu|agami porshu|agami parshu)\b/.test(t)) return addDays(today, 2);
+    if (/\btomorrow\b/.test(t) || t.indexOf("আগামীকাল") >= 0 || t.indexOf("कल") >= 0 || t.indexOf("কাল") >= 0 ||
+        /\b(kal|kalke|agamikal|agami kal)\b/.test(t)) return addDays(today, 1);
+    var hiDays = ["ravivar", "somvaar", "mangalvaar", "budhvaar", "guruvaar", "shukravaar", "shanivaar"];
+    var hiDaysScript = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+    var bnDays = ["robibar", "sombar", "mongolbar", "budhbar", "brihospotibar", "shukrobar", "shonibar"];
+    var bnDaysScript = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
     for (var i = 0; i < 7; i++) {
-      if (t.indexOf(WEEKDAYS[i].toLowerCase()) >= 0 || new RegExp("\\b" + WEEKDAYS[i].slice(0, 3).toLowerCase() + "\\b").test(t)) {
+      if (t.indexOf(WEEKDAYS[i].toLowerCase()) >= 0 || new RegExp("\\b" + WEEKDAYS[i].slice(0, 3).toLowerCase() + "\\b").test(t) ||
+          new RegExp("\\b" + hiDays[i] + "\\b").test(t) || new RegExp("\\b" + bnDays[i] + "\\b").test(t) ||
+          t.indexOf(hiDaysScript[i]) >= 0 || t.indexOf(bnDaysScript[i]) >= 0) {
         var n = (i - now.getDay() + 7) % 7;
         return addDays(today, n === 0 ? 7 : n);
       }
@@ -366,16 +382,151 @@
     return null;
   }
   function parseTime(text) {
-    var m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i.exec(text);
+    var t = normalizeDigits(text);
+    var m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i.exec(t);
     if (m) { var h = +m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0); return pad(h) + ":" + (m[2] || "00"); }
-    m = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/.exec(text);
+    m = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/.exec(t);
     if (m) return pad(+m[1]) + ":" + m[2];
-    if (/\bmorning\b/i.test(text)) return "morning";
-    if (/\b(evening|afternoon|after work)\b/i.test(text)) return "evening";
+    var bare = /(\d{1,2})\s*(?:baje|bajey|बजे|tay|taay|টায়|টে)/i.exec(t);
+    if (bare) {
+      var bh = +bare[1];
+      if (MORNING_RE.test(t)) return pad(bh % 12) + ":00";
+      if (EVENING_RE.test(t)) return pad(bh % 12 + 12) + ":00";
+    }
+    if (MORNING_RE.test(t)) return "morning";
+    if (EVENING_RE.test(t)) return "evening";
     return null;
   }
+  function detectLang(text) {
+    var t = String(text);
+    if (/[\u0900-\u097F]/.test(t)) return "hi";
+    if (/[\u0980-\u09FF]/.test(t)) return "bn";
+    var low = t.toLowerCase();
+    if (/\b(ajke|kalke|agamikal|porshu|parashu|parshu|lagbe|dekhate|dekhabo|dekhbo|shokale|sokale|shokal|sokal|shondhay|sondhyay|dupure|batil|amar|dhonnobad|oshudh|oushudh|sombar|mongolbar|budhbar|brihospotibar|brihoshpotibar|shukrobar|shonibar|robibar|thik|ache|hobe)\b/.test(low)) return "bn-Latn";
+    if (/\b(aaj|parso|parson|chahiye|chaiye|chaahiye|karna|kardo|dikha|dikhana|mulaqat|mulakat|shaam|subah|dopahar|dard|mera|hai|hain|kya|somvaar|mangalvaar|budhvaar|guruvaar|shukravaar|shanivaar|ravivar|raa[vt]ivaar|theek|accha|achcha|bilkul|zaroor|dhanyavaad|shukriya|radd|kripya|baje|naam|raat)\b/.test(low)) return "hi-Latn";
+    return null;
+  }
+  function fmt(str, args) {
+    return String(str).replace(/\{(\d+)\}/g, function (m, i) { return args[+i] === undefined ? m : String(args[+i]); });
+  }
+  var LOC = {
+    en: {
+      or: "or",
+      needDay: "Of course. Which day would you like to come in?",
+      offerFree: "On {0} I have {1}. Which would you like?",
+      offerNone: "We have nothing free {0}. The next opening is {1} at {2}. Shall I take that, or would another time suit you?",
+      timeNotFree: "{0} is not free. ",
+      askName: "May I have your full name?",
+      askPhone: "And a phone number for the confirmation message?",
+      askReason: "Briefly, what would you like the doctor to look at?",
+      confirm: "So that is {0}, {1} at {2}, for {3}. Shall I book it?",
+      booked: "Done. You are booked for {0}, token {1}. A confirmation message is on its way. Is there anything else?",
+      changeTime: "No problem. Which day and time would you prefer?",
+      emergency: "That sounds urgent. Please go to the nearest emergency department or call your local emergency number now. I can also leave a note for the doctor to call you back.",
+      noAdvice: "I am not able to advise on treatment, but the doctor will at your visit. Shall I find you the earliest appointment?",
+      timeNotCaught: "Sorry, I did not catch a time. ",
+      hours: "We are open {0} Would you like an appointment?",
+      fee: "It is {0}. Treatment costs depend on what the doctor finds. Would you like an appointment?",
+      address: "We are at {0}. Would you like an appointment?",
+      cancelHelp: "I can help with that. Could you tell me the phone number the booking is under? In this simple version, please use the Diary to cancel.",
+      thanks: "Thank you for calling {0}. Take care.",
+      fallback: "I can book an appointment, or tell you our hours, fee and address. How can I help?"
+    },
+    hi: {
+      or: "या",
+      needDay: "ज़रूर। आप किस दिन आना चाहेंगे?",
+      offerFree: "{0} को मेरे पास {1} का समय खाली है। आप कौन सा समय लेना चाहेंगे?",
+      offerNone: "{0} को कोई समय खाली नहीं है। अगला खाली समय {1} को {2} पर है। क्या मैं वह समय ले लूँ, या कोई और समय आपको ठीक रहेगा?",
+      timeNotFree: "{0} खाली नहीं है। ",
+      askName: "क्या आप बता सकते हैं, आपका पूरा नाम क्या है?",
+      askPhone: "और पुष्टि वाले संदेश के लिए आपका फ़ोन नंबर क्या है?",
+      askReason: "संक्षेप में बताइए, आप डॉक्टर को क्या दिखाना चाहेंगे?",
+      confirm: "तो यह है: {0}, {1} को {2} पर, {3} के लिए। क्या मैं इसे बुक कर दूँ?",
+      booked: "हो गया। आपका अपॉइंटमेंट {0} के लिए बुक हो गया है, टोकन {1}। पुष्टि का संदेश भेजा जा रहा है। क्या और कुछ चाहिए?",
+      changeTime: "कोई बात नहीं। आप कौन सा दिन और समय चाहेंगे?",
+      emergency: "यह गंभीर लग रहा है। कृपया तुरंत नज़दीकी आपातकालीन विभाग में जाएँ या अपने स्थानीय आपातकालीन नंबर पर कॉल करें। मैं डॉक्टर के लिए कॉलबैक का नोट भी छोड़ सकता हूँ।",
+      noAdvice: "मैं इलाज के बारे में सलाह नहीं दे सकता, लेकिन डॉक्टर आपकी मुलाक़ात पर सलाह देंगे। क्या मैं आपके लिए सबसे पहला अपॉइंटमेंट खोजूँ?",
+      timeNotCaught: "माफ़ कीजिए, मुझे समय समझ नहीं आया। ",
+      hours: "हम खुले हैं: {0} क्या आप अपॉइंटमेंट लेना चाहेंगे?",
+      fee: "शुल्क {0} है। इलाज का खर्च डॉक्टर की जाँच के बाद पता चलेगा। क्या आप अपॉइंटमेंट लेना चाहेंगे?",
+      address: "हम {0} पर हैं। क्या आप अपॉइंटमेंट लेना चाहेंगे?",
+      cancelHelp: "मैं इसमें मदद कर सकता हूँ। क्या आप बता सकते हैं कि बुकिंग किस फ़ोन नंबर पर है? इस सरल संस्करण में कृपया रद्द करने के लिए डायरी का उपयोग करें।",
+      thanks: "{0} पर कॉल करने के लिए धन्यवाद। अपना ध्यान रखिए।",
+      fallback: "मैं अपॉइंटमेंट बुक कर सकता हूँ, या हमारे समय, शुल्क और पते की जानकारी दे सकता हूँ। मैं आपकी किस प्रकार मदद कर सकता हूँ?"
+    },
+    "hi-Latn": {
+      or: "ya",
+      needDay: "Zaroor. Aap kis din aana chahenge?",
+      offerFree: "{0} ko mere paas {1} ka samay khaali hai. Aap kaunsa samay lena chahenge?",
+      offerNone: "{0} ko koi samay khaali nahi hai. Agla khaali samay {1} ko {2} par hai. Kya main woh samay le loon, ya koi aur samay aapko theek rahega?",
+      timeNotFree: "{0} khaali nahi hai. ",
+      askName: "Kya aap bata sakte hain, aapka poora naam kya hai?",
+      askPhone: "Aur pushti wale sandesh ke liye aapka phone number kya hai?",
+      askReason: "Sankshep mein bataiye, aap doctor ko kya dikhana chahenge?",
+      confirm: "Toh yeh hai: {0}, {1} ko {2} par, {3} ke liye. Kya main ise book kar doon?",
+      booked: "Ho gaya. Aapka appointment {0} ke liye book ho gaya hai, token {1}. Pushti ka sandesh bheja ja raha hai. Kya aur kuch chahiye?",
+      changeTime: "Koi baat nahi. Aap kaunsa din aur samay chahenge?",
+      emergency: "Yeh gambhir lag raha hai. Kripya turant nazdeeki aapaatkaaleen vibhaag mein jaayein ya apne sthaniya aapaatkaaleen number par call karein. Main doctor ke liye callback ka note bhi chhod sakta hoon.",
+      noAdvice: "Main ilaaj ke baare mein salaah nahi de sakta, lekin doctor aapki mulaqat par salaah denge. Kya main aapke liye sabse pehla appointment khojoon?",
+      timeNotCaught: "Maaf kijiye, mujhe samay samajh nahi aaya. ",
+      hours: "Hum khule hain: {0} Kya aap appointment lena chahenge?",
+      fee: "Shulk {0} hai. Ilaaj ka kharch doctor ki jaanch ke baad pata chalega. Kya aap appointment lena chahenge?",
+      address: "Hum {0} par hain. Kya aap appointment lena chahenge?",
+      cancelHelp: "Main ismein madad kar sakta hoon. Kya aap bata sakte hain ki booking kis phone number par hai? Is saral version mein kripya radd karne ke liye diary ka upyog karein.",
+      thanks: "{0} par call karne ke liye dhanyavaad. Apna dhyaan rakhiye.",
+      fallback: "Main appointment book kar sakta hoon, ya humare samay, shulk aur pate ki jaankari de sakta hoon. Main aapki kis prakar madad kar sakta hoon?"
+    },
+    bn: {
+      or: "বা",
+      needDay: "অবশ্যই। আপনি কোন দিন আসতে চান?",
+      offerFree: "{0} তারিখে আমার কাছে {1} সময় ফাঁকা আছে। আপনি কোন সময়টি নিতে চান?",
+      offerNone: "{0} তারিখে কোনো সময় ফাঁকা নেই। পরবর্তী ফাঁকা সময় {1} তারিখে {2} টায় আছে। আমি কি সেই সময়টি নেব, নাকি অন্য সময় আপনার সুবিধা হবে?",
+      timeNotFree: "{0} সময়টি ফাঁকা নেই। ",
+      askName: "আপনি কি বলতে পারেন, আপনার পুরো নাম কী?",
+      askPhone: "আর নিশ্চিতকরণ বার্তার জন্য আপনার ফোন নম্বর কী?",
+      askReason: "সংক্ষেপে বলুন, আপনি ডাক্তারকে কী দেখাতে চান?",
+      confirm: "তাহলে এটি হলো: {0}, {1} তারিখে {2} টায়, {3} এর জন্য। আমি কি এটি বুক করব?",
+      booked: "হয়ে গেছে। আপনার অ্যাপয়েন্টমেন্ট {0} তারিখে বুক হয়েছে, টোকেন {1}। নিশ্চিতকরণ বার্তা পাঠানো হচ্ছে। আর কিছু লাগবে?",
+      changeTime: "কোনো সমস্যা নেই। আপনি কোন দিন ও সময় চান?",
+      emergency: "এটি জরুরি মনে হচ্ছে। অনুগ্রহ করে এখনই নিকটতম জরুরি বিভাগে যান বা আপনার স্থানীয় জরুরি নম্বরে কল করুন। আমি ডাক্তারের জন্য কলব্যাকের একটি নোটও রাখতে পারি।",
+      noAdvice: "আমি চিকিৎসা সম্পর্কে পরামর্শ দিতে পারি না, তবে ডাক্তার আপনার দেখা করার সময় পরামর্শ দেবেন। আমি কি আপনার জন্য সবচেয়ে প্রথম অ্যাপয়েন্টমেন্ট খুঁজব?",
+      timeNotCaught: "দুঃখিত, আমি সময়টি বুঝতে পারিনি। ",
+      hours: "আমরা খোলা আছি: {0} আপনি কি অ্যাপয়েন্টমেন্ট নিতে চান?",
+      fee: "ফি {0}। চিকিৎসার খরচ ডাক্তারের পরীক্ষার পর জানা যাবে। আপনি কি অ্যাপয়েন্টমেন্ট নিতে চান?",
+      address: "আমরা {0} ঠিকানায় আছি। আপনি কি অ্যাপয়েন্টমেন্ট নিতে চান?",
+      cancelHelp: "আমি এতে সাহায্য করতে পারি। আপনি কি বলতে পারেন বুকিংটি কোন ফোন নম্বরে আছে? এই সহজ সংস্করণে অনুগ্রহ করে বাতিল করতে ডায়েরি ব্যবহার করুন।",
+      thanks: "{0} এ কল করার জন্য ধন্যবাদ। নিজের যত্ন নিন।",
+      fallback: "আমি অ্যাপয়েন্টমেন্ট বুক করতে পারি, অথবা আমাদের সময়, ফি ও ঠিকানা জানাতে পারি। আমি কীভাবে সাহায্য করতে পারি?"
+    },
+    "bn-Latn": {
+      or: "ba",
+      needDay: "Obosshoi. Apni kon din ashte chan?",
+      offerFree: "{0} tarikh e amar kache {1} somoy faka ache. Apni kon somoyti nite chan?",
+      offerNone: "{0} tarikh e kono somoy faka nei. Poroborti faka somoy {1} tarikh e {2} tay ache. Ami ki sei somoyti nebo, naki onno somoy apnar subidha hobe?",
+      timeNotFree: "{0} somoyti faka nei. ",
+      askName: "Apni ki bolte paren, apnar puro naam ki?",
+      askPhone: "Ar nischitkaron bartar jonno apnar phone number ki?",
+      askReason: "Songkhepe bolun, apni daktarke ki dekhate chan?",
+      confirm: "Tahole eti holo: {0}, {1} tarikh e {2} tay, {3} er jonno. Ami ki eti book korbo?",
+      booked: "Hoy geche. Apnar appointment {0} tarikh e book hoyeche, token {1}. Nischitkaron barta pathano hocche. Ar kichu lagbe?",
+      changeTime: "Kono somossa nei. Apni kon din o somoy chan?",
+      emergency: "Eti joruri mone hocche. Onugroho kore ekhoni nikototom joruri bibhage jan ba apnar sthanio joruri nombore call korun. Ami daktarer jonno callback er ekti note o rakhte pari.",
+      noAdvice: "Ami chikitsa somporke poramorsho dite pari na, tobe daktar apnar dekha korar somoy poramorsho deben. Ami ki apnar jonno sobcheye prothom appointment khujbo?",
+      timeNotCaught: "Dukhito, ami somoyti bujhte parini. ",
+      hours: "Amra khola achi: {0} Apni ki appointment nite chan?",
+      fee: "Fee {0}. Chikitsar khoroch daktarer porikkhar por jana jabe. Apni ki appointment nite chan?",
+      address: "Amra {0} thikanay achi. Apni ki appointment nite chan?",
+      cancelHelp: "Ami ete sahajyo korte pari. Apni ki bolte paren bookingti kon phone nombore ache? Ei sohoj version e onugroho kore batil korte diary byabohar korun.",
+      thanks: "{0} e call korar jonno dhonnobad. Nijer jotno nin.",
+      fallback: "Ami appointment book korte pari, othoba amader somoy, fee o thikana janate pari. Ami kibhabe sahajyo korte pari?"
+    }
+  };
+  var YES_RE = /(?:\b(?:yes|yeah|yep|ok|okay|sure|please|book|correct|right|haan|han|hyan|ji|theek|thik|accha|achcha|bilkul|zaroor|hobe|korbo|korun|koro|obossoi)\b|हाँ|ठीक है|अच्छा|ज़रूर|कर\s*दो|হ্যাঁ|ঠিক আছে|আচ্ছা|হবে|করুন|অবশ্যই)/i;
+  var NO_RE = /(?:\b(?:no|not|wrong|change|nahi|na|mat)\b|hobe\s+na|lagbe\s+na|chahiye\s+nahi|होगा\s*नहीं|नहीं|मत|না)/i;
+  var CANCEL_RE = /(?:\b(?:cancel|radd|batil|band karo|band kar)\b|रद्द|बंद कर|বাতিল)/i;
   function Scripted(s, onChange) {
-    var f = { step: "open", date: null, time: null, name: null, phone: null, reason: null };
+    var f = { step: "open", date: null, time: null, name: null, phone: null, reason: null, lang: "en" };
+    function phrases() { return LOC[f.lang] || LOC.en; }
     function offer() {
       var free = freeSlots(s, f.date);
       if (f.time === "morning") free = free.filter(function (t) { return t < "13:00"; });
@@ -384,59 +535,69 @@
       if (!free.length) {
         var next = nextOpenDay(s, addDays(f.date, 1));
         var was = f.date; f.date = next;
-        return "We have nothing free " + niceDay(was, s.now) + ". The next opening is " + niceDay(next, s.now) + " at " + nice12(freeSlots(s, next)[0]) + ". Shall I take that, or would another time suit you?";
+        return fmt(phrases().offerNone, [niceDay(was, s.now), niceDay(next, s.now), nice12(freeSlots(s, next)[0])]);
       }
       f.step = "time";
-      return "On " + niceDay(f.date, s.now) + " I have " + free.slice(0, 3).map(nice12).join(", ").replace(/, ([^,]*)$/, " or $1") + ". Which would you like?";
+      return fmt(phrases().offerFree, [niceDay(f.date, s.now), free.slice(0, 3).map(nice12).join(", ").replace(/, ([^,]*)$/, " " + phrases().or + " $1")]);
     }
     function next() {
-      if (!f.date) { f.step = "day"; return "Of course. Which day would you like to come in?"; }
+      if (!f.date) { f.step = "day"; return phrases().needDay; }
       if (!f.time || f.time === "morning" || f.time === "evening") return offer();
-      if (freeSlots(s, f.date).indexOf(f.time) < 0) { var t = f.time; f.time = null; return nice12(t) + " is not free. " + offer(); }
-      if (!f.name) { f.step = "name"; return "May I have your full name?"; }
-      if (!f.phone) { f.step = "phone"; return "And a phone number for the confirmation message?"; }
-      if (!f.reason) { f.step = "reason"; return "Briefly, what would you like the doctor to look at?"; }
+      if (freeSlots(s, f.date).indexOf(f.time) < 0) { var t = f.time; f.time = null; return fmt(phrases().timeNotFree, [nice12(t)]) + offer(); }
+      if (!f.name) { f.step = "name"; return phrases().askName; }
+      if (!f.phone) { f.step = "phone"; return phrases().askPhone; }
+      if (!f.reason) { f.step = "reason"; return phrases().askReason; }
       f.step = "confirm";
-      return "So that is " + f.name + ", " + niceDay(f.date, s.now) + " at " + nice12(f.time) + ", for " + f.reason + ". Shall I book it?";
+      return fmt(phrases().confirm, [f.name, niceDay(f.date, s.now), nice12(f.time), f.reason]);
     }
     this.reply = function (text) {
-      var t = String(text).trim(), low = t.toLowerCase();
-      if (EMERGENCY.test(t)) return "That sounds urgent. Please go to the nearest emergency department or call your local emergency number now. I can also leave a note for the doctor to call you back.";
-      if (/\b(pain ?killer|medicine|tablet|antibiotic|what should i take|home remedy)\b/i.test(t) && f.step === "open")
-        return "I am not able to advise on treatment, but the doctor will at your visit. Shall I find you the earliest appointment?";
+      var t = normalizeDigits(String(text).trim()), low = t.toLowerCase();
+      var detected = detectLang(t);
+      if (detected) f.lang = detected;
+      if (EMERGENCY.test(t)) return phrases().emergency;
+      if (/(?:\b(?:pain ?killer|medicine|tablet|antibiotic|what should i take|home remedy|dawai|dawa|oshudh|oushudh)\b|दवा|दवाई|ওষুধ)/i.test(t) && f.step === "open")
+        return phrases().noAdvice;
       if (f.step === "confirm") {
-        if (/\b(yes|yeah|yep|ok|okay|sure|please|book|correct|right)\b/.test(low)) {
+        if (NO_RE.test(t)) { f.time = null; f.step = "time"; return phrases().changeTime; }
+        if (YES_RE.test(t)) {
           try {
+            var lang = f.lang;
             var a = book(s, { name: f.name, phone: f.phone, date: f.date, time: f.time, reason: f.reason, source: "Phone call" });
             if (onChange) onChange();
-            f = { step: "open" };
-            return "Done. You are booked for " + niceWhen(a.start, s.now) + ", token " + a.token + ". A confirmation message is on its way. Is there anything else?";
+            f = { step: "open", lang: lang };
+            return fmt(phrases().booked, [niceWhen(a.start, s.now), a.token]);
           } catch (e) { f.time = null; return e.message + " " + offer(); }
         }
-        if (/\b(no|not|wrong|change)\b/.test(low)) { f.time = null; f.step = "time"; return "No problem. Which day and time would you prefer?"; }
       }
+      if (f.step === "open" && CANCEL_RE.test(t)) return phrases().cancelHelp;
       var day = parseDay(t, s.now), time = parseTime(t);
       var nameM = /(?:my name is|this is|i am|i'm|name's)\s+([a-z][a-z .'-]{1,40}?)(?=[,.]|\s+and\b|\s+my\b|$)/i.exec(t);
+      var nameM2 = /(?:mera naam|amar naam)\s+([a-z][a-z .'-]{1,40}?)(?=\s+(?:hai|ache|hobe|chahiye|lagbe)\b|[,.।]|$)/i.exec(t);
+      var nameM3 = /(?:मेरा नाम|আমার নাম)\s+([^\n,।.]+?)(?=\s+(?:है|আছে|चाहिए|লাগবে)|[,.।]|$)/.exec(t);
       var phoneM = /(\+?\d[\d\s-]{7,}\d)/.exec(t);
       if (day) f.date = day;
       if (time) f.time = time;
       if (nameM && !/\b(calling|looking|having|in pain)\b/i.test(nameM[1])) f.name = nameM[1].trim().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      else if (nameM2) f.name = nameM2[1].trim().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      else if (nameM3) f.name = nameM3[1].trim();
       if (phoneM) f.phone = phoneM[1].trim();
-      var wantsBooking = /\b(appointment|book|see the doctor|come in|visit|check.?up|slot|schedule)\b/.test(low);
-      if (f.step === "name" && !f.name && !phoneM && t.length < 50) f.name = t.replace(/[.,!]/g, "").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-      else if (f.step === "reason" && !f.reason) f.reason = t.replace(/[.!]$/, "").toLowerCase();
-      else if (f.step === "time" && !time && !day) return "Sorry, I did not catch a time. " + offer();
+      var wantsBooking = /\b(appointment|book|see the doctor|come in|visit|check.?up|slot|schedule|chahiye|chaiye|chaahiye|dikhana|dikha|mulakat|mulaqat|lagbe|dekhate|dekhabo|dekhbo)\b/.test(low) ||
+        /(?:दिखाना|मुलाक़ात|अपॉइंटमेंट|দেখাতে|দেখাব|অ্যাপয়েন্টমেন্ট|লাগবে)/.test(t);
+      if (f.step === "name" && !f.name && !phoneM && t.length < 50) f.name = t.replace(/[.,!।]/g, "").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      else if (f.step === "reason" && !f.reason) f.reason = t.replace(/[.!।]$/, "").toLowerCase();
+      else if (f.step === "time" && !time && !day) return phrases().timeNotCaught + offer();
       if (f.step === "open" && !wantsBooking && !day && !time) {
-        if (/\b(open|hours?|timings?|closed?|when)\b/.test(low)) return "We are open " + s.clinic.hoursText + " Would you like an appointment?";
-        if (/\b(fee|cost|charge|price|how much)\b/.test(low)) return "It is " + s.clinic.fee + ". Treatment costs depend on what the doctor finds. Would you like an appointment?";
-        if (/\b(where|address|location|located)\b/.test(low)) return "We are at " + s.clinic.address + ". Would you like an appointment?";
-        if (/\b(cancel)\b/.test(low)) return "I can help with that. Could you tell me the phone number the booking is under? In this simple version, please use the Diary to cancel.";
-        if (/\b(thanks|thank you|bye|nothing|no)\b/.test(low)) return "Thank you for calling " + s.clinic.name + ". Take care.";
-        return "I can book an appointment, or tell you our hours, fee and address. How can I help?";
+        if (/(?:\b(?:open|hours?|timings?|closed?|when|khulta|kab khulta|samay|somoy)\b|समय|खुला|সময়|খোলা)/i.test(t)) return fmt(phrases().hours, [s.clinic.hoursText]);
+        if (/(?:\b(?:fee|cost|charge|price|how much|kitna|koto|taka|paisa)\b|शुल्क|फीस|ফি|টাকা|কত)/i.test(t)) return fmt(phrases().fee, [s.clinic.fee]);
+        if (/(?:\b(?:where|address|location|located|kahan|pata|thikana)\b|पता|ठिकाना|কোথায়|ঠিকানা)/i.test(t)) return fmt(phrases().address, [s.clinic.address]);
+        if (CANCEL_RE.test(t)) return phrases().cancelHelp;
+        if (/(?:\b(?:thanks|thank you|bye|nothing|no|dhanyavaad|dhonnobad|shukriya)\b|धन्यवाद|शुक्रिया|ধন্যবাদ)/i.test(t)) return fmt(phrases().thanks, [s.clinic.name]);
+        return phrases().fallback;
       }
       if (!f.reason) {
-        var r = /\b(tooth ?ache|pain|cleaning|scaling|filling|braces|check.?up|root canal|extraction|cavity|bleeding gums|sensitivity|crown|implant|whitening)\b/i.exec(t);
-        if (r) f.reason = r[1].toLowerCase();
+        var r = /\b(daant me dard|dant me dard|daate betha|date betha|tooth ?ache|pain|cleaning|scaling|filling|braces|check.?up|root canal|extraction|cavity|bleeding gums|sensitivity|crown|implant|whitening|dard|betha|byatha)\b/i.exec(t) ||
+          /(दांत में दर्द|दर्द|দাঁতে ব্যথা|ব্যথা)/.exec(t);
+        if (r) f.reason = r[0].toLowerCase();
       }
       return next();
     };
@@ -446,7 +607,7 @@
     createState: createState, slotsFor: slotsFor, freeSlots: freeSlots, nextOpenDay: nextOpenDay, book: book, cancel: cancel,
     findAppointments: findAppointments, takeMessage: takeMessage, advance: advance, stats: stats, isOpenNow: isOpenNow,
     reviewPolicy: reviewPolicy, REVIEW_RULES: REVIEW_RULES, messageText: messageText, messageLabel: messageLabel,
-    rules: rules, tools: tools, Scripted: Scripted, parseDay: parseDay, parseTime: parseTime,
+    rules: rules, tools: tools, Scripted: Scripted, parseDay: parseDay, parseTime: parseTime, detectLang: detectLang, normalizeDigits: normalizeDigits,
     iso: iso, hm: hm, at: at, addDays: addDays, addMin: addMin, nice12: nice12, niceDay: niceDay, niceWhen: niceWhen,
     WEEKDAYS: WEEKDAYS
   };
